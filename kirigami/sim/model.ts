@@ -1,4 +1,4 @@
-import type { FoldNet, EdgeAssignment } from "./foldnet.js";
+import type { FoldNet, FoldNetEdge, EdgeAssignment } from "./foldnet.js";
 
 /**
  * Bar-and-hinge model in **struct-of-arrays** form — the CPU twin of Gershenfeld's GPU
@@ -29,6 +29,12 @@ export interface SolverParams {
   /** Damping ratio ζ ∈ [0.01, 0.5]. Paper default ~0.45. */
   zeta: number;
   /**
+   * Passive (un-cut) hinge modulus used by the **structural** analysis (DETC §3.2 / Eq. 6 `K`).
+   * Distinct from the actuator gains `kFold`/`kFacet`: those drive the fold, this is the elastic
+   * resistance the fold works against, and it is what the cut pattern weakens (G1). Default 0.7.
+   */
+  basePassive: number;
+  /**
    * Design fold-angle magnitude (rad) for the **mountain** polygon↔molecule slants.
    * v1 empirical default; exact per-crease angles need the DETC closure solve (Eqs 1–2).
    */
@@ -52,6 +58,7 @@ export const DEFAULT_PARAMS: SolverParams = {
   zeta: 1.0,
   foldMountain: 1.2,
   foldValley: 2.9,
+  basePassive: 0.7,
 };
 
 export interface BarHingeModel {
@@ -85,9 +92,17 @@ export interface BarHingeModel {
     n4: Int32Array; // crease edge node b
     face1: Int32Array;
     face2: Int32Array;
-    k: Float32Array; // crease stiffness (incl. kirigami cut coupling)
+    k: Float32Array; // actuator crease stiffness (incl. kirigami cut coupling); drives the fold
     targetTheta: Float32Array; // design fold angle (signed); scaled by foldPercent at solve
     assignment: EdgeAssignment[];
+    /**
+     * Passive elastic hinge stiffness K (DETC §3.2 / Eq. 6), set by the adjacent cut length so a
+     * longer cut weakens the hinge (G1). Used by the structural analysis (`structural.ts`), not by
+     * the folding force loop. (1 − cutRatio)·basePassive·l0.
+     */
+    KPassive: Float32Array;
+    /** Flat-net dihedral fold angle θ_rest (0 in fold-angle convention); Δθ = θ − restAngle. */
+    restAngle: Float32Array;
   };
 
   faces: {
@@ -141,7 +156,7 @@ function oppositeVertex(face: [number, number, number], x: number, y: number): n
 export function buildModel(
   net: FoldNet,
   params: SolverParams = DEFAULT_PARAMS,
-  cutRatio: (e: { assignment: EdgeAssignment; a: number; b: number }) => number = () => 0,
+  cutRatio: (e: FoldNetEdge) => number = () => 0,
 ): BarHingeModel {
   const numNodes = net.vertices.length;
   const position = new Float32Array(3 * numNodes);
@@ -193,6 +208,8 @@ export function buildModel(
     k: new Float32Array(interior.length),
     targetTheta: new Float32Array(interior.length),
     assignment: new Array<EdgeAssignment>(interior.length),
+    KPassive: new Float32Array(interior.length),
+    restAngle: new Float32Array(interior.length),
   };
   for (let i = 0; i < interior.length; i++) {
     const e = interior[i];
@@ -208,6 +225,18 @@ export function buildModel(
     const c = Math.max(0, Math.min(1, cutRatio(e)));
     const base = e.assignment === "F" ? params.kFacet : params.kFold;
     creases.k[i] = (1 - c) * base * e.rest; // (1 − cutRatio)·l0·k  (DETC Eq 6 coupling)
+
+    // Passive hinge stiffness K (DETC §3.2 / Eq. 6, the structural-analysis stiffness): set by the
+    // REAL adjacent cut length (G1) so a longer cut weakens the hinge. The cut ratio is the cut
+    // length over the full ligament span (both in mm), clamped below 1 so the hinge never fully
+    // vanishes. Falls back to the caller's `cutRatio` when no cut length is attached (e.g. the
+    // bare test meshes from foldNetFromMesh). restAngle is the flat-net dihedral (0).
+    const cutRatioK =
+      e.cutLength !== undefined && e.restMm !== undefined && e.restMm > 0
+        ? Math.min(0.95, e.cutLength / e.restMm)
+        : c;
+    creases.KPassive[i] = (1 - cutRatioK) * params.basePassive * e.rest;
+    creases.restAngle[i] = 0;
 
     // Design fold-angle directions (the inside-tuck itself is enforced by driving each molecule's
     // valley node to an inside goal, see setupGuidedFold; these bias the free apex-region nodes).

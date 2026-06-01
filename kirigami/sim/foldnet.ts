@@ -36,10 +36,22 @@ export interface FoldNetEdge {
   a: number;
   b: number;
   assignment: EdgeAssignment;
-  /** Rest length in the flat net (mm). */
+  /** Rest length in the simulation's normalized units (mm · meta.scale). */
   rest: number;
   /** Face indices sharing this edge (1 = boundary, 2 = crease). */
   faces: number[];
+  /**
+   * Un-normalized rest length in **mm** (the full un-cut ligament span), captured before the net
+   * is scaled to unit size. `rest` above equals this times `meta.scale`. Used as the hinge's full
+   * ligament length when deriving the passive stiffness K from cut length (`model.ts`, G1).
+   */
+  restMm?: number;
+  /**
+   * Length of cut removed from this hinge's load-bearing ligament (**mm**) — the adjacent DETC
+   * minor cut for a molecule valley crease. Drives the passive hinge stiffness K (DETC §3.2 /
+   * Eq. 6: a longer cut weakens the hinge). Undefined for edges with no adjacent designed cut.
+   */
+  cutLength?: number;
 }
 
 export interface FoldNet {
@@ -148,6 +160,7 @@ export function buildFoldNet(state: KirigamiState): FoldNet {
   const valleyKeys = new Set<string>();
   const mountainKeys = new Set<string>();
   const cutKeys = new Set<string>(); // molecule dart-mouth (minor cut) — free, no bar
+  const cutLengthByKey = new Map<string, number>(); // minor-cut length per valley crease (G1)
   const basePairs: [number, number][] = []; // outer corners that merge into a cone base vertex
   const valleyOuter: number[] = []; // foldPt (valley convergence) per molecule
   const ekey = (a: number, b: number): string => (a < b ? `${a}_${b}` : `${b}_${a}`);
@@ -200,6 +213,9 @@ export function buildFoldNet(state: KirigamiState): FoldNet {
 
     // Valley crease: inner-chord mid → minor-cut convergence (shortened by the removed wedge).
     valleyKeys.add(ekey(vid(innerMid), vid(foldPt)));
+    // Record the adjacent minor-cut length on this valley crease so the passive hinge stiffness
+    // K can be weakened by it (DETC §3.2 / Eq. 6; consumed in model.ts).
+    cutLengthByKey.set(ekey(vid(innerMid), vid(foldPt)), minorLen);
     // The two minor cuts (corner → foldPt) are real kirigami cuts: free boundaries carrying no
     // crease across them, so the molecule corners separate as it tucks.
     cutKeys.add(ekey(vid(outerR1), vid(foldPt)));
@@ -252,6 +268,7 @@ export function buildFoldNet(state: KirigamiState): FoldNet {
     } else {
       e.assignment = "B";
     }
+    e.cutLength = cutLengthByKey.get(k2); // mm; undefined when no adjacent designed cut
     edges.push(e);
   }
 
@@ -284,7 +301,10 @@ export function buildFoldNet(state: KirigamiState): FoldNet {
     v.y *= scale;
     v.z *= scale;
   }
-  for (const e of edges) e.rest *= scale;
+  for (const e of edges) {
+    e.restMm = e.rest; // capture the mm ligament length before normalization (G1)
+    e.rest *= scale;
+  }
 
   return {
     vertices,
