@@ -6,6 +6,20 @@ import {
   computeThetas,
   integrate,
 } from "./forces.js";
+import { computeKinematicFrame, type DeltaEpsilon, type KinematicFrame } from "./kinematics.js";
+import { computeStructuralFrame, type StructuralFrame } from "./structural.js";
+
+/**
+ * One sampled state of the forward process (DETC §3.2): the kinematic read-out (γ via Eq. 5,
+ * apex-defect) paired with the structural read-out (strain/stress/energy, and — in actuated mode —
+ * the required actuation force) at the same `foldPercent`. `FoldSolver` accumulates these into
+ * `history` so the UI scrubber can show how the mechanics evolve through the fold ("extracted
+ * along with the kinematic simulation").
+ */
+export interface MechanicsFrame {
+  kinematic: KinematicFrame;
+  structural: StructuralFrame;
+}
 
 /**
  * CPU reference solver — the unit-testable twin of the GPU path (`gpu/gpu-solver.ts`). It runs
@@ -15,24 +29,35 @@ import {
  * `foldPercent` (0→1) scales every crease's design target angle, so ramping it animates the
  * flat net folding up into the pyramid; holding it at 1 and iterating relaxes to the folded
  * static state.
+ *
+ * Two fold modes share this solver (set up by `build.ts`):
+ *  - **guided** — boundary nodes are `driven` rest→goal; `step()` places them kinematically.
+ *  - **actuated** — no node is driven; the crease actuator springs fold the truss against a minimal
+ *    anchor, and `reaction` captures the anchor's constraint force so `sample()` can read the
+ *    required actuation force (DETC §3.2 / G3).
  */
 export class FoldSolver {
   readonly dt: number;
   /** Persistent per-crease fold angle, unwrapped across steps. */
   readonly theta: Float32Array;
+  /** 3N — per-node anchor reaction captured by `accumulateForces` (the actuated-mode F_act). */
+  readonly reaction: Float32Array;
+  /** Mechanics frames sampled through the fold (one per `sample()` call). */
+  readonly history: MechanicsFrame[] = [];
   foldPercent = 0;
 
   constructor(readonly model: BarHingeModel) {
     this.dt = computeDt(model);
     this.theta = new Float32Array(model.creases.count);
+    this.reaction = new Float32Array(3 * model.numNodes);
   }
 
   /** Advance one explicit step at the current `foldPercent`. */
   step(): void {
-    this.driveBoundary();
+    this.driveBoundary(); // no-op in actuated mode (no node is driven)
     computeFaceNormals(this.model);
     computeThetas(this.model, this.theta);
-    accumulateForces(this.model, this.theta, this.foldPercent);
+    accumulateForces(this.model, this.theta, this.foldPercent, this.reaction);
     integrate(this.model, this.dt);
   }
 
@@ -64,6 +89,50 @@ export class FoldSolver {
       this.step();
     }
     this.foldPercent = targetFold;
+  }
+
+  /**
+   * Mean nodal kinetic energy Σ ½·m·|v|² / N over the free nodes — the equilibrium gauge for the
+   * actuated reaction reading (Appendix G / Risk §10). Sample `F_act` only once this has fallen
+   * below a small tolerance, so the captured reaction reflects a quasi-static (settled) anchor load
+   * rather than transient dynamics.
+   */
+  meanKineticEnergy(): number {
+    const m = this.model;
+    const v = m.velocity;
+    let ke = 0;
+    let n = 0;
+    for (let i = 0; i < m.numNodes; i++) {
+      if (m.fixed[i]) continue;
+      const vx = v[3 * i];
+      const vy = v[3 * i + 1];
+      const vz = v[3 * i + 2];
+      ke += 0.5 * m.mass[i] * (vx * vx + vy * vy + vz * vz);
+      n++;
+    }
+    return n ? ke / n : 0;
+  }
+
+  /**
+   * Sample a `MechanicsFrame` from the current (relaxed) state and append it to `history`. The
+   * kinematic read-out (γ via Eq. 5) comes from Agent 2's `computeKinematicFrame`; the structural
+   * read-out from Agent 1's `computeStructuralFrame`. The anchor reaction is passed only in
+   * actuated mode — i.e. when no node is kinematically `driven` — so the actuation force is finite
+   * there and NaN in guided mode (a driven node's constraint force is the kinematic drive, not an
+   * actuation reaction). Call after relaxing at a held `foldPercent` (see `meanKineticEnergy`).
+   */
+  sample(de: DeltaEpsilon): MechanicsFrame {
+    const kinematic = computeKinematicFrame(this.model, this.theta, de, this.foldPercent);
+    const driven = this.model.driven.some((d) => d !== 0);
+    const structural = computeStructuralFrame(
+      this.model,
+      this.theta,
+      this.foldPercent,
+      driven ? undefined : this.reaction,
+    );
+    const frame: MechanicsFrame = { kinematic, structural };
+    this.history.push(frame);
+    return frame;
   }
 
   /** Current measured fold angle θ of crease `i` (signed; dihedral γ = π − θ). */

@@ -86,8 +86,20 @@ export function computeThetas(m: BarHingeModel, lastTheta: Float32Array): void {
  * Pass 3 — accumulate per-node forces into `m.force` (zeroed first):
  *   axial (Eq 1) + crease (Eqs 2–6) + face interior-angle (§2.4) + viscous damping.
  * `foldPercent` scales every crease's design target angle (paper's Fold-Percent slider).
+ *
+ * **Reaction capture (DETC §3.2 / Eq 6, G3).** Fixed nodes have their force zeroed so they never
+ * move; that discarded force *is* the constraint (reaction) force the anchor must supply. When the
+ * optional `reaction` array (3N) is passed, the accumulated force on each fixed node is copied into
+ * it **before** zeroing, so `structural.ts` can read the required actuation force from the anchors
+ * in actuated mode. This is the only addition here — the physics is unchanged (§5.3): the structural
+ * reads happen in `structural.ts` from positions, keeping this hot loop lean.
  */
-export function accumulateForces(m: BarHingeModel, lastTheta: Float32Array, foldPercent: number): void {
+export function accumulateForces(
+  m: BarHingeModel,
+  lastTheta: Float32Array,
+  foldPercent: number,
+  reaction?: Float32Array,
+): void {
   const F = m.force;
   F.fill(0);
   const pos = m.position;
@@ -217,9 +229,16 @@ export function accumulateForces(m: BarHingeModel, lastTheta: Float32Array, fold
     addScaled(F, ic, ncBC, -d1 + d2);
   }
 
-  // zero out forces on fixed nodes so they never move
+  // zero out forces on fixed nodes so they never move; first capture that force as the anchor
+  // reaction (the required constraint force) when a reaction buffer is supplied (G3).
+  if (reaction) reaction.fill(0);
   for (let i = 0; i < m.numNodes; i++) {
     if (m.fixed[i]) {
+      if (reaction) {
+        reaction[3 * i] = F[3 * i];
+        reaction[3 * i + 1] = F[3 * i + 1];
+        reaction[3 * i + 2] = F[3 * i + 2];
+      }
       F[3 * i] = 0;
       F[3 * i + 1] = 0;
       F[3 * i + 2] = 0;

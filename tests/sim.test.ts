@@ -4,11 +4,14 @@ import {
   buildFoldNet,
   buildModel,
   buildFoldScene,
+  setupActuatedFold,
   singleHingeModel,
   FoldSolver,
   measureTheta,
+  computeDeltaEpsilon,
   DEFAULT_PARAMS,
 } from "@kirigami/sim/index.js";
+import { accumulateForces, computeFaceNormals, computeThetas } from "@kirigami/sim/forces.js";
 import { packModel } from "@kirigami/sim/gpu/pack.js";
 
 const STATE = computeState({
@@ -182,6 +185,131 @@ describe("full-net forward fold (DETC forward process → goal mesh)", () => {
       const r = Math.hypot(model.position[3 * i], model.position[3 * i + 1]);
       const zSurface = net.meta.H * (1 - Math.min(1, r / net.meta.R));
       expect(model.position[3 * i + 2]).toBeLessThan(zSurface + 0.05 * net.meta.H);
+    }
+  });
+});
+
+// --- Agent 3 (F4): reaction capture, fold modes, MechanicsFrame history --------------------
+//
+// The structural reading of the *required actuation force* (DETC §3.2 / Eq 6, G3) comes from the
+// anchor reaction captured during force accumulation. These tests pin down (a) that capture, (b)
+// the new actuated fold mode vs the existing guided mode, and (c) the per-fold mechanics sampling.
+
+describe("reaction capture (forces.ts, G3)", () => {
+  it("copies the pre-zero force on fixed nodes into the reaction buffer; leaves free nodes zero", () => {
+    // A folded single hinge: pin the crease edge + one wing so node 3 pulls against the anchors.
+    const model = singleHingeModel(1.2);
+    model.fixed[0] = 1;
+    model.fixed[1] = 1;
+    model.fixed[2] = 1;
+    const theta = new Float32Array(model.creases.count);
+    // Put it part-folded so there is a real restoring force on the pinned nodes.
+    model.position[3 * 3 + 2] = 0.3; // lift the free wing out of plane
+    computeFaceNormals(model);
+    computeThetas(model, theta);
+
+    const reaction = new Float32Array(3 * model.numNodes);
+    accumulateForces(model, theta, 1, reaction);
+
+    // fixed nodes carry a captured reaction; their own force is zeroed for the integrator.
+    let anchorMag = 0;
+    for (const i of [0, 1, 2]) {
+      anchorMag += Math.hypot(reaction[3 * i], reaction[3 * i + 1], reaction[3 * i + 2]);
+      expect(model.force[3 * i]).toBe(0);
+      expect(model.force[3 * i + 1]).toBe(0);
+      expect(model.force[3 * i + 2]).toBe(0);
+    }
+    expect(anchorMag).toBeGreaterThan(0); // the anchors really are loaded
+    // the free node (3) is not a constraint, so its reaction entry stays zero.
+    expect(reaction[3 * 3]).toBe(0);
+    expect(reaction[3 * 3 + 1]).toBe(0);
+    expect(reaction[3 * 3 + 2]).toBe(0);
+  });
+
+  it("accumulateForces still runs without a reaction buffer (backward compatible)", () => {
+    const model = singleHingeModel(1.0);
+    const theta = new Float32Array(model.creases.count);
+    computeFaceNormals(model);
+    computeThetas(model, theta);
+    expect(() => accumulateForces(model, theta, 1)).not.toThrow();
+  });
+});
+
+describe("setupActuatedFold (build.ts, G3)", () => {
+  it("anchors a minimal base frame and drives no node", () => {
+    const net = buildFoldNet(STATE);
+    const model = buildModel(net);
+    setupActuatedFold(model, net);
+    // exactly the anchor frame is fixed (one base edge + a third base node = 3 nodes), none driven.
+    let nFixed = 0;
+    for (let i = 0; i < model.numNodes; i++) nFixed += model.fixed[i];
+    expect(nFixed).toBe(3);
+    expect(model.driven.some((d) => d !== 0)).toBe(false);
+  });
+});
+
+describe("fold modes (F4): guided vs actuated", () => {
+  it("guided mode drives the boundary and reports NO actuation force (F_act = NaN)", () => {
+    const { model, solver } = buildFoldScene(STATE, { mode: "guided" });
+    expect(model.driven.some((d) => d !== 0)).toBe(true); // boundary is kinematically driven
+    solver.solve(4000, 1);
+    const de = computeDeltaEpsilon(model);
+    const frame = solver.sample(de);
+    // a driven node's constraint force is the kinematic drive, not an actuation reaction.
+    expect(frame.structural.actuationForce).toBeNaN();
+    expect(solver.history.length).toBe(1);
+    expect(frame.kinematic.gammaPerCrease.length).toBe(model.creases.count);
+  });
+
+  it("actuated mode folds force-driven and reports a finite, positive actuation force", () => {
+    const { net, model, solver } = buildFoldScene(STATE, { mode: "actuated" });
+    expect(model.driven.some((d) => d !== 0)).toBe(false); // nothing kinematically imposed
+    solver.solve(16000, 1); // fold under the crease actuators
+    solver.solve(4000, 1); //  hold + relax toward equilibrium (Appendix G)
+
+    // no NaNs leaked into the geometry
+    for (let i = 0; i < model.position.length; i++) expect(Number.isFinite(model.position[i])).toBe(true);
+
+    const de = computeDeltaEpsilon(model);
+    const frame = solver.sample(de);
+
+    // The genuine cost of folding: a finite, strictly positive required actuation force (G3).
+    expect(Number.isFinite(frame.structural.actuationForce)).toBe(true);
+    expect(frame.structural.actuationForce).toBeGreaterThan(0);
+    expect(frame.structural.totalEnergy).toBeGreaterThan(0);
+
+    // The fold actually happens: the apex rises substantially out of the flat plane.
+    const meanZ = (ids: number[]) => ids.reduce((a, i) => a + model.position[3 * i + 2], 0) / ids.length;
+    const apexRise = Math.abs(meanZ(net.base) - meanZ(net.tips));
+    expect(apexRise).toBeGreaterThan(0.5 * net.meta.H);
+
+    // NOTE (Risk §10): with only a minimal anchor and no driven boundary, the actuated fold does
+    // NOT reach the *designed* cone — the base flares and bar strain is large (it crumples). The
+    // actuated mode is the paper-faithful *mechanics probe* (force/strain/energy), not a shape
+    // generator; use guided mode for the crisp shape and actuated for the F_act/strain read-out.
+  });
+
+  it("mode is selectable; default is guided (backward compatible single-arg call)", () => {
+    const def = buildFoldScene(STATE); // no opts → guided
+    expect(def.model.driven.some((d) => d !== 0)).toBe(true);
+  });
+});
+
+describe("MechanicsFrame history (F4)", () => {
+  it("accumulates one frame per sample with paired kinematic + structural read-outs", () => {
+    const { model, solver } = buildFoldScene(STATE, { mode: "guided" });
+    const de = computeDeltaEpsilon(model);
+    for (const fp of [0.25, 0.5, 1.0]) {
+      solver.solve(3000, fp);
+      solver.sample(de);
+    }
+    expect(solver.history.length).toBe(3);
+    expect(solver.history.map((f) => f.kinematic.foldPercent)).toEqual([0.25, 0.5, 1.0]);
+    // structural and kinematic read-outs are paired and shaped to the model.
+    for (const f of solver.history) {
+      expect(f.structural.strainPerFace.length).toBe(model.faces.count);
+      expect(f.kinematic.gammaPerCrease.length).toBe(model.creases.count);
+      expect(Number.isFinite(f.kinematic.apexDefectResidual)).toBe(true);
     }
   });
 });

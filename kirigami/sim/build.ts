@@ -12,17 +12,56 @@ export interface FoldScene {
 }
 
 /**
- * Build the full forward-folding simulation from a computed kirigami state:
- * FoldNet (topology) → bar-and-hinge SoA model → Gershenfeld solver, set up for the **DETC
- * forward process**: the boundary is driven to the goal mesh M0 (apex tips → apex height H,
- * each molecule's outer-corner pair → the merged base-ring vertex at radius R) as `foldPercent`
- * ramps 0→1, while the bar-and-hinge interior (molecules) tucks via its creases and cuts. This
- * folds to the *designed* shape rather than an arbitrary amount, so the cone lands crisply.
+ * The two forward-process fold modes (DETC §3.2):
+ *  - **`"guided"`** (default, existing): the boundary is kinematically driven rest→goal, so the
+ *    structure is *guided* to the designed goal mesh M0. Fast, crisp, deterministic — the kinematic
+ *    reference. `actuationForce` is NaN (driven nodes carry the kinematic drive, not a reaction).
+ *  - **`"actuated"`** (paper-faithful, G3): drive only the crease actuator springs against a minimal
+ *    anchor; the truss folds *because of the hinge actuation*, so the anchor reaction is the genuine
+ *    required actuation force and the strain/energy are the genuine cost of folding (Figure 8).
  */
-export function buildFoldScene(state: KirigamiState, params: SolverParams = DEFAULT_PARAMS): FoldScene {
+export type FoldMode = "guided" | "actuated";
+
+export interface FoldSceneOptions {
+  mode?: FoldMode;
+  params?: SolverParams;
+}
+
+/**
+ * Per-edge kirigami cut ratio for the *actuator* crease stiffness (DETC §3.2 / Eq. 6 coupling): the
+ * adjacent cut length over the full un-cut ligament span (both mm), clamped below 1 so the hinge
+ * never fully vanishes. Closes G1 for the fold drive — today's default `() => 0` never wired it to
+ * a real cut. (The *passive* hinge K in `model.ts` is derived from the same cut length independently.)
+ */
+function cutRatioFromCutLength(e: { cutLength?: number; restMm?: number }): number {
+  return e.cutLength !== undefined && e.restMm !== undefined && e.restMm > 0
+    ? Math.min(0.95, e.cutLength / e.restMm)
+    : 0;
+}
+
+/**
+ * Build the full forward-folding simulation from a computed kirigami state:
+ * FoldNet (topology) → bar-and-hinge SoA model → Gershenfeld solver.
+ *
+ * **`mode: "guided"`** (default) — the **DETC forward process** as before: the boundary is driven
+ * to the goal mesh M0 (apex tips → apex height H, each molecule's outer-corner pair → the merged
+ * base-ring vertex at radius R) as `foldPercent` ramps 0→1, while the bar-and-hinge interior tucks
+ * via its creases and cuts, folding to the *designed* shape so the cone lands crisply.
+ *
+ * **`mode: "actuated"`** — the paper-faithful, force-driven fold (G3): no boundary is imposed; a
+ * minimal anchor is pinned and the crease actuators fold the truss, so the anchor reaction reads out
+ * the required actuation force (see `setupActuatedFold`).
+ *
+ * Both modes wire the kirigami stiffness coupling from the **real** per-edge cut length (G1).
+ */
+export function buildFoldScene(state: KirigamiState, opts: FoldSceneOptions = {}): FoldScene {
+  const params = opts.params ?? DEFAULT_PARAMS;
+  const mode = opts.mode ?? "guided";
   const net = buildFoldNet(state);
-  const model = buildModel(net, params);
-  setupGuidedFold(model, net);
+  // G1: drive the kirigami stiffness coupling from the real per-edge cut length (was hardwired 0).
+  const model = buildModel(net, params, cutRatioFromCutLength);
+  if (mode === "actuated") setupActuatedFold(model, net);
+  else setupGuidedFold(model, net);
   const solver = new FoldSolver(model);
   return { net, model, solver };
 }
@@ -65,6 +104,29 @@ export function setupGuidedFold(model: BarHingeModel, net: FoldNet): void {
       net.meta.H * TUCK_HEIGHT,
     );
   }
+}
+
+/**
+ * Actuated mode (DETC §3.2-faithful, G3): pin ONE base edge plus a third base node as the anchor
+ * and drive **nothing** kinematically. The crease actuator springs (`targetTheta·foldPercent`) fold
+ * the truss on their own, so the structure folds *because of the hinge actuation*. The anchor's
+ * accumulated constraint force — captured into `solver.reaction` — is then the required actuation
+ * force F_act (read by `structural.ts`); the strain/stress/energy are the genuine cost of folding.
+ *
+ * **Anchor choice** (open decision §11.4): one base edge `(a, b)` removes translation + two
+ * rotations; a third, non-collinear base node `c` removes the last rotational DOF. All three are
+ * `fixed` but NOT `driven`, which is exactly what `structural.ts` sums as the anchor reaction
+ * (`fixed && !driven`). Leaving `model.driven` all-zero is what makes the fold force-driven.
+ */
+export function setupActuatedFold(model: BarHingeModel, net: FoldNet): void {
+  if (net.basePairs.length === 0) return; // non-pyramid mesh (e.g. test fixtures): nothing to anchor
+  const [a, b] = net.basePairs[0]; // one base edge
+  model.fixed[a] = 1;
+  model.fixed[b] = 1;
+  // A third base node (not a, not b) locks the remaining rotational DOF about the base edge.
+  const c = net.base.find((i) => i !== a && i !== b);
+  if (c !== undefined) model.fixed[c] = 1;
+  // model.driven stays all-zero ⇒ the fold is force-driven (actuators), not kinematically imposed.
 }
 
 /**
