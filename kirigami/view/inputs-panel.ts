@@ -2,15 +2,32 @@ import type { KirigamiInputs } from "../model/types.js";
 
 export type InputsChangeHandler = () => void;
 
+/** Escape text destined for innerHTML (warning copy comes from the controller, but stay safe). */
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
 export interface InputsPanelDerivedField {
   termHtml: string;
   valueText: string;
+}
+
+/** A forward-process warning + suggestion surfaced from the 3D sim (DETC Fig. 6 loop, G4). */
+export interface InputsPanelForwardWarning {
+  message: string;
+  suggestion: string;
 }
 
 export interface InputsPanelRenderModel {
   derived: InputsPanelDerivedField[];
   apexHeightError: string | null;
   materialThicknessError: string | null;
+  /** Forward-mechanics warning fed back from the sim (G4); null/absent when within limits. */
+  forwardWarning?: InputsPanelForwardWarning | null;
 }
 
 /** Left column: user inputs (N, L, H) and read-only derived quantities. */
@@ -25,6 +42,7 @@ export class InputsPanel {
   private apexHeightErrorEl!: HTMLElement;
   private materialThicknessErrorEl!: HTMLElement;
   private derivedEl!: HTMLElement;
+  private forwardWarningEl!: HTMLElement;
 
   constructor(container: HTMLElement) {
     this.root = document.createElement("section");
@@ -83,6 +101,23 @@ export class InputsPanel {
       this.materialThicknessInput,
       model.materialThicknessError,
     );
+
+    this.renderForwardWarning(model.forwardWarning ?? null);
+  }
+
+  /** Show/clear the forward-process feedback row (DETC Fig. 6 loop, G4). */
+  private renderForwardWarning(warning: InputsPanelForwardWarning | null): void {
+    if (!warning) {
+      this.forwardWarningEl.innerHTML = "";
+      this.forwardWarningEl.hidden = true;
+      return;
+    }
+    this.forwardWarningEl.hidden = false;
+    this.forwardWarningEl.innerHTML = `
+      <h3>Fold feedback</h3>
+      <p class="forward-warning-message">${escapeHtml(warning.message)}</p>
+      <p class="forward-warning-suggestion">${escapeHtml(warning.suggestion)}</p>
+    `;
   }
 
   private build(): void {
@@ -116,6 +151,7 @@ export class InputsPanel {
         </label>
       </form>
       <div class="derived-mount"></div>
+      <div class="forward-warning panel-callout" role="status" hidden></div>
     `;
 
     const form = this.root.querySelector(".inputs-form")!;
@@ -139,6 +175,8 @@ export class InputsPanel {
     this.derivedEl = document.createElement("div");
     this.derivedEl.className = "derived";
     mount?.replaceWith(this.derivedEl);
+
+    this.forwardWarningEl = this.root.querySelector(".forward-warning") as HTMLElement;
 
     const emit = () => {
       for (const handler of this.changeHandlers) handler();

@@ -47,3 +47,6 @@ if (header) {
 }
 exportModal.setProvider(() => controller.getExportPayload());
 simModal.setProvider(() => controller.getState());
+// Close the DETC Fig. 6 reciprocal loop (G4): forward mechanics measured in the sim flow back into
+// the planner, which surfaces a strain warning + cut-length suggestion next to the inputs.
+simModal.setMetricsSink((metrics) => controller.setForwardMetrics(metrics));
