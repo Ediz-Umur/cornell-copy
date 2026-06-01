@@ -16,6 +16,7 @@ export {
   computeFoldReach,
   computeKappa,
   computeMinorCutLength,
+  computeMoleculeDeltaEpsilon,
   computeMoleculeEndLeg,
   computePsi,
   computeR,
@@ -29,7 +30,7 @@ export {
   MINOR_CUT_FORMULA,
 } from "./geometry.js";
 
-export type { MinorCutFormula } from "./geometry.js";
+export type { MinorCutFormula, MoleculeDeltaEpsilon } from "./geometry.js";
 
 export {
   buildPatternNet,
