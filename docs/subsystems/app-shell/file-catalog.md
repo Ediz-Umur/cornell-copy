@@ -5,7 +5,7 @@ overview. The app shell is thin, but it is still important because it defines
 the runtime mount points and the one place where controller and views are
 assembled.
 
-## [app/index.html](/Users/emredayangac/Documents/AKDE/app/index.html)
+## [app/index.html](../../../app/index.html)
 
 ### Purpose
 
@@ -52,7 +52,7 @@ state-bearing UI is created from TypeScript so:
 - Export or simulation state.
 - Runtime UI composition beyond the static anchors.
 
-## [app/main.ts](/Users/emredayangac/Documents/AKDE/app/main.ts)
+## [app/main.ts](../../../app/main.ts)
 
 ### Purpose
 
@@ -125,7 +125,7 @@ when opened.
 - Moving provider setup before controller construction is invalid.
 - Creating geometry or export state here would weaken the MVC split.
 
-## [app/styles.css](/Users/emredayangac/Documents/AKDE/app/styles.css)
+## [app/styles.css](../../../app/styles.css)
 
 ### Purpose
 

@@ -2,17 +2,17 @@
 
 ## Files
 
-- [kirigami/sim/index.ts](/Users/emredayangac/Documents/AKDE/kirigami/sim/index.ts)
-- [kirigami/sim/foldnet.ts](/Users/emredayangac/Documents/AKDE/kirigami/sim/foldnet.ts)
-- [kirigami/sim/model.ts](/Users/emredayangac/Documents/AKDE/kirigami/sim/model.ts)
-- [kirigami/sim/forces.ts](/Users/emredayangac/Documents/AKDE/kirigami/sim/forces.ts)
-- [kirigami/sim/solver.ts](/Users/emredayangac/Documents/AKDE/kirigami/sim/solver.ts)
-- [kirigami/sim/build.ts](/Users/emredayangac/Documents/AKDE/kirigami/sim/build.ts)
-- [kirigami/sim/vec3.ts](/Users/emredayangac/Documents/AKDE/kirigami/sim/vec3.ts)
-- [kirigami/sim/gpu/gpu-solver.ts](/Users/emredayangac/Documents/AKDE/kirigami/sim/gpu/gpu-solver.ts)
-- [kirigami/sim/gpu/pack.ts](/Users/emredayangac/Documents/AKDE/kirigami/sim/gpu/pack.ts)
-- [kirigami/sim/gpu/shaders.ts](/Users/emredayangac/Documents/AKDE/kirigami/sim/gpu/shaders.ts)
-- [theory/sim-ecs.md](/Users/emredayangac/Documents/AKDE/theory/sim-ecs.md)
+- [kirigami/sim/index.ts](../../../kirigami/sim/index.ts)
+- [kirigami/sim/foldnet.ts](../../../kirigami/sim/foldnet.ts)
+- [kirigami/sim/model.ts](../../../kirigami/sim/model.ts)
+- [kirigami/sim/forces.ts](../../../kirigami/sim/forces.ts)
+- [kirigami/sim/solver.ts](../../../kirigami/sim/solver.ts)
+- [kirigami/sim/build.ts](../../../kirigami/sim/build.ts)
+- [kirigami/sim/vec3.ts](../../../kirigami/sim/vec3.ts)
+- [kirigami/sim/gpu/gpu-solver.ts](../../../kirigami/sim/gpu/gpu-solver.ts)
+- [kirigami/sim/gpu/pack.ts](../../../kirigami/sim/gpu/pack.ts)
+- [kirigami/sim/gpu/shaders.ts](../../../kirigami/sim/gpu/shaders.ts)
+- [theory/sim-ecs.md](../../../theory/sim-ecs.md)
 
 ## Purpose
 

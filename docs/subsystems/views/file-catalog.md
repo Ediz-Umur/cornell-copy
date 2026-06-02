@@ -4,7 +4,7 @@ This catalog documents the DOM-facing files in implementation detail. The view
 layer owns markup creation, DOM event wiring, modal lifecycle, and rendering of
 controller-provided data. It should not own formulas or model validity rules.
 
-## [kirigami/view/inputs-panel.ts](/Users/emredayangac/Documents/AKDE/kirigami/view/inputs-panel.ts)
+## [kirigami/view/inputs-panel.ts](../../../kirigami/view/inputs-panel.ts)
 
 ### Purpose
 
@@ -130,7 +130,7 @@ Private helper that:
 
 This is the only accessibility state mutation in the file.
 
-## [kirigami/view/checklist-view.ts](/Users/emredayangac/Documents/AKDE/kirigami/view/checklist-view.ts)
+## [kirigami/view/checklist-view.ts](../../../kirigami/view/checklist-view.ts)
 
 ### Purpose
 
@@ -182,7 +182,7 @@ For each constraint:
 The view does not decide whether a constraint passes. It only renders the
 `ConstraintState[]` from the model/controller pipeline.
 
-## [kirigami/view/pattern-canvas.ts](/Users/emredayangac/Documents/AKDE/kirigami/view/pattern-canvas.ts)
+## [kirigami/view/pattern-canvas.ts](../../../kirigami/view/pattern-canvas.ts)
 
 ### Purpose
 
@@ -231,7 +231,7 @@ without changing the controller/view interface.
 The view trusts `PatternNet` ordering. It does not sort segments, compute
 geometry, or decide stroke roles.
 
-## [kirigami/view/export-modal.ts](/Users/emredayangac/Documents/AKDE/kirigami/view/export-modal.ts)
+## [kirigami/view/export-modal.ts](../../../kirigami/view/export-modal.ts)
 
 ### Purpose
 
@@ -324,7 +324,7 @@ anchor, and revokes the URL.
 The modal consumes `ExportPayload`. It does not call `buildPatternNet` or
 serialize SVG itself.
 
-## [kirigami/view/sim-modal.ts](/Users/emredayangac/Documents/AKDE/kirigami/view/sim-modal.ts)
+## [kirigami/view/sim-modal.ts](../../../kirigami/view/sim-modal.ts)
 
 ### Purpose
 
@@ -410,7 +410,7 @@ Behavior:
 - Updates visible percent text.
 - Sends normalized value to `canvas.setFoldPercent(...)`.
 
-## [kirigami/view/sim-canvas.ts](/Users/emredayangac/Documents/AKDE/kirigami/view/sim-canvas.ts)
+## [kirigami/view/sim-canvas.ts](../../../kirigami/view/sim-canvas.ts)
 
 ### Purpose
 
@@ -522,7 +522,7 @@ Main setup method:
 references, and resets buffer references. `dispose()` additionally disposes
 controls and renderer and removes the canvas element.
 
-## [kirigami/view/index.ts](/Users/emredayangac/Documents/AKDE/kirigami/view/index.ts)
+## [kirigami/view/index.ts](../../../kirigami/view/index.ts)
 
 ### Purpose
 

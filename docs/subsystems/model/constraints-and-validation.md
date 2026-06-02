@@ -2,8 +2,8 @@
 
 ## Files
 
-- [kirigami/model/constraints.ts](/Users/emredayangac/Documents/AKDE/kirigami/model/constraints.ts)
-- [kirigami/model/validation.ts](/Users/emredayangac/Documents/AKDE/kirigami/model/validation.ts)
+- [kirigami/model/constraints.ts](../../../kirigami/model/constraints.ts)
+- [kirigami/model/validation.ts](../../../kirigami/model/validation.ts)
 
 ## `constraints.ts`
 

@@ -2,8 +2,8 @@
 
 ## Files
 
-- [kirigami/view/pattern-canvas.ts](/Users/emredayangac/Documents/AKDE/kirigami/view/pattern-canvas.ts)
-- [kirigami/view/export-modal.ts](/Users/emredayangac/Documents/AKDE/kirigami/view/export-modal.ts)
+- [kirigami/view/pattern-canvas.ts](../../../kirigami/view/pattern-canvas.ts)
+- [kirigami/view/export-modal.ts](../../../kirigami/view/export-modal.ts)
 
 ## `pattern-canvas.ts`
 

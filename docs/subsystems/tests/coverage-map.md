@@ -2,16 +2,16 @@
 
 ## Main tests
 
-- [tests/geometry.test.ts](/Users/emredayangac/Documents/AKDE/tests/geometry.test.ts)
-- [tests/geometry-functions.test.ts](/Users/emredayangac/Documents/AKDE/tests/geometry-functions.test.ts)
-- [tests/constraints.test.ts](/Users/emredayangac/Documents/AKDE/tests/constraints.test.ts)
-- [tests/validation.test.ts](/Users/emredayangac/Documents/AKDE/tests/validation.test.ts)
-- [tests/pattern.test.ts](/Users/emredayangac/Documents/AKDE/tests/pattern.test.ts)
-- [tests/svg-export.test.ts](/Users/emredayangac/Documents/AKDE/tests/svg-export.test.ts)
-- [tests/zip.test.ts](/Users/emredayangac/Documents/AKDE/tests/zip.test.ts)
-- [tests/formatters.test.ts](/Users/emredayangac/Documents/AKDE/tests/formatters.test.ts)
-- [tests/vec3.test.ts](/Users/emredayangac/Documents/AKDE/tests/vec3.test.ts)
-- [tests/sim.test.ts](/Users/emredayangac/Documents/AKDE/tests/sim.test.ts)
+- [tests/geometry.test.ts](../../../tests/geometry.test.ts)
+- [tests/geometry-functions.test.ts](../../../tests/geometry-functions.test.ts)
+- [tests/constraints.test.ts](../../../tests/constraints.test.ts)
+- [tests/validation.test.ts](../../../tests/validation.test.ts)
+- [tests/pattern.test.ts](../../../tests/pattern.test.ts)
+- [tests/svg-export.test.ts](../../../tests/svg-export.test.ts)
+- [tests/zip.test.ts](../../../tests/zip.test.ts)
+- [tests/formatters.test.ts](../../../tests/formatters.test.ts)
+- [tests/vec3.test.ts](../../../tests/vec3.test.ts)
+- [tests/sim.test.ts](../../../tests/sim.test.ts)
 
 ## What they protect
 

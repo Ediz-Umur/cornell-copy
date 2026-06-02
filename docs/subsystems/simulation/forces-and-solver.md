@@ -2,8 +2,8 @@
 
 ## Files
 
-- [kirigami/sim/forces.ts](/Users/emredayangac/Documents/AKDE/kirigami/sim/forces.ts)
-- [kirigami/sim/solver.ts](/Users/emredayangac/Documents/AKDE/kirigami/sim/solver.ts)
+- [kirigami/sim/forces.ts](../../../kirigami/sim/forces.ts)
+- [kirigami/sim/solver.ts](../../../kirigami/sim/solver.ts)
 
 ## `forces.ts`
 

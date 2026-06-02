@@ -2,9 +2,9 @@
 
 ## Files
 
-- [kirigami/sim/gpu/pack.ts](/Users/emredayangac/Documents/AKDE/kirigami/sim/gpu/pack.ts)
-- [kirigami/sim/gpu/gpu-solver.ts](/Users/emredayangac/Documents/AKDE/kirigami/sim/gpu/gpu-solver.ts)
-- [kirigami/sim/gpu/shaders.ts](/Users/emredayangac/Documents/AKDE/kirigami/sim/gpu/shaders.ts)
+- [kirigami/sim/gpu/pack.ts](../../../kirigami/sim/gpu/pack.ts)
+- [kirigami/sim/gpu/gpu-solver.ts](../../../kirigami/sim/gpu/gpu-solver.ts)
+- [kirigami/sim/gpu/shaders.ts](../../../kirigami/sim/gpu/shaders.ts)
 
 ## `pack.ts`
 
