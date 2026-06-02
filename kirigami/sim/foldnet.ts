@@ -77,6 +77,21 @@ export interface FoldNet {
   valleyOuter: number[];
   /** Polygon apex-tip vertex indices (one per wedge; they converge but never weld). */
   tips: number[];
+  /**
+   * Apex-hub vertex ids: the free inner-ring nodes around the closure vertex — the per-molecule
+   * `innerMid` points plus the polygon inner corners at radius ≈ `rApex`. In the **flat net** they
+   * form N-fold-symmetric rings (equal radius, angular spacing `τ`), but the guided fold leaves them
+   * free, so the explicit solver settles them into an arbitrary *asymmetric* basin — the off-centre
+   * apex strain patch (~68% wedge-to-wedge strain spread). `setupGuidedFold` pins them to a symmetric
+   * goal (see `DRIVE_APEX_HUB`) to restore apex symmetry.
+   *
+   * **Ordering:** three consecutive N-fold rotational orbits — `[0, N)` innerMid, `[N, 2N)`
+   * polyInnerR, `[2N, 3N)` polyInnerL — so a symmetrizer can index orbit `o` / wedge `k` as
+   * `apexHub[o·N + k]`. **Additive:** collected after the mesh is built, so it never alters vertex
+   * ordering — the baseline (hub-drive off) fold is bit-for-bit unchanged. The inner apex bar stays
+   * removed (the jitter fix).
+   */
+  apexHub: number[];
   meta: {
     N: number;
     /** Normalization factor applied to all coordinates: simUnits = mm · scale (≈ 1/outerRadius). */
@@ -288,6 +303,19 @@ export function buildFoldNet(state: KirigamiState): FoldNet {
   // converge at the apex when folded (kirigami: separate nodes, not a welded cone point).
   const tips = tip.map((p) => vid(p));
 
+  // Apex hub: the free inner-ring nodes that the guided solver otherwise settles asymmetrically.
+  // Collected AFTER the mesh is built so vid() only ever *looks up* ids already registered during
+  // face construction — it never changes vertex ordering (truly additive; the baseline fold is
+  // bit-for-bit unchanged with the hub drive off). Ordered as three N-fold rotational orbits so a
+  // symmetrizer can index them by orbit: innerMid (per molecule), then polyInnerR, then polyInnerL.
+  const apexHub: number[] = [];
+  for (let k = 0; k < N; k++) {
+    const kp = (k + 1) % N;
+    apexHub.push(vid(mid(polyInnerR[k], polyInnerL[kp]))); // innerMid orbit (k = 0..N−1)
+  }
+  for (let k = 0; k < N; k++) apexHub.push(vid(polyInnerR[k])); // polygon inner-right corners
+  for (let k = 0; k < N; k++) apexHub.push(vid(polyInnerL[k])); // polygon inner-left corners
+
   // Normalize to ~unit scale (Gershenfeld scales geometry to bounding-sphere radius 1). With
   // mm-scale lengths the stiffness relation k_axial = EA/l0 vs k_crease = k_fold·l0 inverts
   // (k_crease ends up ≫ k_axial), which makes the explicit integrator blow up. Scaling lengths
@@ -314,6 +342,7 @@ export function buildFoldNet(state: KirigamiState): FoldNet {
     basePairs,
     valleyOuter,
     tips,
+    apexHub,
     meta: {
       N,
       scale,
@@ -375,6 +404,7 @@ export function foldNetFromMesh(
     basePairs: [],
     valleyOuter: [],
     tips: [],
+    apexHub: [],
     meta: {
       N: meta.N ?? 0,
       scale: meta.scale ?? 1,
