@@ -25,6 +25,45 @@ export type FoldMode = "guided" | "actuated";
 export interface FoldSceneOptions {
   mode?: FoldMode;
   params?: SolverParams;
+  /**
+   * Guided mode only: symmetrise the free apex hub to kill the off-centre apex strain asymmetry.
+   * Defaults to `DRIVE_APEX_HUB`. Set `false` to reproduce the exact pre-fix free-hub output.
+   */
+  driveApexHub?: boolean;
+}
+
+/**
+ * Apex-symmetry fix (guided mode only) — **per-step orbit projection**, not a static drive.
+ *
+ * `net.apexHub` is the set of all free apex-region nodes, orbit-major (`apexHub[o·N + k]`): three
+ * N-fold rotational rings — orbit 0 = per-molecule `innerMid`, orbits 1–2 = the polygon inner
+ * corners. Left free, the explicit solver settles these into one arbitrary asymmetric basin — an
+ * off-centre apex strain patch (~36–38% wedge-to-wedge spread at N∈{6,8}).
+ *
+ * The fix keeps the hub **free** and, every few solve steps, projects each orbit onto its N-fold
+ * symmetric subspace (`solver.projectOrbit`): it removes only the *asymmetric* component and leaves
+ * each ring's natural radius/height, so the apex becomes symmetric (spread → ~0%) **at the free-hub
+ * mean/peak strain** — near-isometric, with tip height / base radius unchanged. `buildFoldScene`
+ * hands the three orbits to the solver via `solver.symmetryOrbits`.
+ *
+ * Why not a static goal: pinning the hub to any fixed symmetric position symmetrises but over-strains
+ * (a partial innerMid-only pin actually *worsens* the polyInner-adjacent ring, N=6 → ~80%); the
+ * projection keeps the hub on its true folded locus, so it is symmetric *and* isometric.
+ *
+ * `DRIVE_APEX_HUB` is the single reversibility switch: `false` ⇒ no projection ⇒ exact pre-fix
+ * free-hub behaviour. Actuated mode is never projected (its apex asymmetry may be genuine buckling).
+ */
+const DRIVE_APEX_HUB = true;
+
+/**
+ * The three N-fold apex-hub orbits to project (`[innerMid, polyInnerR, polyInnerL]`), or `undefined`
+ * when the net has no full apex hub (e.g. test meshes), in which case no projection runs.
+ */
+function apexHubOrbits(net: FoldNet): number[][] | undefined {
+  const N = net.meta.N;
+  const hub = net.apexHub;
+  if (!(N >= 3) || hub.length < 3 * N) return undefined;
+  return [hub.slice(0, N), hub.slice(N, 2 * N), hub.slice(2 * N, 3 * N)];
 }
 
 /**
@@ -63,6 +102,12 @@ export function buildFoldScene(state: KirigamiState, opts: FoldSceneOptions = {}
   if (mode === "actuated") setupActuatedFold(model, net);
   else setupGuidedFold(model, net);
   const solver = new FoldSolver(model);
+  // Apex-symmetry fix (guided only): project the free apex-hub orbits onto the symmetric subspace
+  // during the solve. Reversible via DRIVE_APEX_HUB (or the per-call `driveApexHub` override); unset
+  // ⇒ no projection ⇒ exact pre-fix free-hub output. Never in actuated mode.
+  if (mode === "guided" && (opts.driveApexHub ?? DRIVE_APEX_HUB)) {
+    solver.symmetryOrbits = apexHubOrbits(net);
+  }
   return { net, model, solver };
 }
 
@@ -104,6 +149,9 @@ export function setupGuidedFold(model: BarHingeModel, net: FoldNet): void {
       net.meta.H * TUCK_HEIGHT,
     );
   }
+  // The apex hub stays FREE here. Apex symmetry is restored separately by per-step orbit projection
+  // in the solver (see buildFoldScene → solver.symmetryOrbits and FoldSolver.projectOrbit), which
+  // keeps the hub near-isometric — a static drive of the hub symmetrises but over-strains.
 }
 
 /**

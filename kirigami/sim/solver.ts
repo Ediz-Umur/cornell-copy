@@ -22,6 +22,46 @@ export interface MechanicsFrame {
 }
 
 /**
+ * Project one rotational orbit (N node ids, wedge `k` rotated by `k·τ`) onto the N-fold symmetric
+ * subspace: align each node by `−k·τ`, average, then rotate the mean back by `+k·τ`. This removes
+ * only the *asymmetric* component, leaving the orbit's natural radius/height — so the apex hub stays
+ * **near-isometric** (unlike a static goal, which symmetrises but over-strains). The hub nodes are
+ * left free (not driven); projecting their positions every few solve steps is what symmetrises the
+ * fold. Velocity on the projected nodes is zeroed so the correction doesn't inject energy.
+ * (DETC apex-symmetry fix; see `build.ts` DRIVE_APEX_HUB and `foldnet.ts` `net.apexHub`.)
+ */
+export function projectOrbit(m: BarHingeModel, ids: number[], N: number): void {
+  const tau = (2 * Math.PI) / N;
+  let ax = 0;
+  let ay = 0;
+  let az = 0;
+  for (let k = 0; k < N; k++) {
+    const i = ids[k];
+    const x = m.position[3 * i];
+    const y = m.position[3 * i + 1];
+    const c = Math.cos(-k * tau);
+    const s = Math.sin(-k * tau);
+    ax += x * c - y * s;
+    ay += x * s + y * c;
+    az += m.position[3 * i + 2];
+  }
+  ax /= N;
+  ay /= N;
+  az /= N;
+  for (let k = 0; k < N; k++) {
+    const i = ids[k];
+    const c = Math.cos(k * tau);
+    const s = Math.sin(k * tau);
+    m.position[3 * i] = ax * c - ay * s;
+    m.position[3 * i + 1] = ax * s + ay * c;
+    m.position[3 * i + 2] = az;
+    m.velocity[3 * i] = 0;
+    m.velocity[3 * i + 1] = 0;
+    m.velocity[3 * i + 2] = 0;
+  }
+}
+
+/**
  * CPU reference solver — the unit-testable twin of the GPU path (`gpu/gpu-solver.ts`). It runs
  * Gershenfeld's explicit bar-and-hinge integration: per step it computes face normals, crease
  * fold angles, accumulates axial/crease/face/damping forces, then does one forward-Euler update.
@@ -45,6 +85,16 @@ export class FoldSolver {
   /** Mechanics frames sampled through the fold (one per `sample()` call). */
   readonly history: MechanicsFrame[] = [];
   foldPercent = 0;
+  /**
+   * Apex-symmetry fix (guided mode only): the free apex-hub orbits (`net.apexHub` split into its
+   * three N-fold rings) to project onto the symmetric subspace during the solve. Set by
+   * `buildFoldScene` when `DRIVE_APEX_HUB` is on; left `undefined` ⇒ no projection (exact free-hub
+   * output, and never in actuated mode, where apex asymmetry may be genuine buckling).
+   */
+  symmetryOrbits?: number[][];
+  /** Project the symmetry orbits once every this many steps (plus a final projection in `solve`). */
+  symmetryInterval = 5;
+  private stepCount = 0;
 
   constructor(readonly model: BarHingeModel) {
     this.dt = computeDt(model);
@@ -59,6 +109,19 @@ export class FoldSolver {
     computeThetas(this.model, this.theta);
     accumulateForces(this.model, this.theta, this.foldPercent, this.reaction);
     integrate(this.model, this.dt);
+    this.stepCount++;
+    if (this.symmetryOrbits && this.stepCount % this.symmetryInterval === 0) this.projectSymmetry();
+  }
+
+  /**
+   * Project every configured apex-hub orbit onto its N-fold symmetric subspace (apex-symmetry fix).
+   * No-op when `symmetryOrbits` is unset. Called periodically from `step()` and once at the end of
+   * `solve()` so the settled state is symmetric.
+   */
+  projectSymmetry(): void {
+    if (!this.symmetryOrbits) return;
+    const N = this.model.meta.N;
+    for (const orbit of this.symmetryOrbits) projectOrbit(this.model, orbit, N);
   }
 
   /**
@@ -89,6 +152,7 @@ export class FoldSolver {
       this.step();
     }
     this.foldPercent = targetFold;
+    this.projectSymmetry(); // final clean projection so the settled apex is symmetric
   }
 
   /**

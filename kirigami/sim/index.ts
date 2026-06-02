@@ -21,7 +21,7 @@ export {
   computeDt,
 } from "./forces.js";
 
-export { FoldSolver, measureTheta } from "./solver.js";
+export { FoldSolver, measureTheta, projectOrbit } from "./solver.js";
 export type { MechanicsFrame } from "./solver.js";
 
 export { buildFoldScene, setupGuidedFold, setupActuatedFold, singleHingeModel } from "./build.js";

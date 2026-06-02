@@ -10,8 +10,11 @@ import {
   measureTheta,
   computeDeltaEpsilon,
   DEFAULT_PARAMS,
+  type BarHingeModel,
+  type FoldNet,
 } from "@kirigami/sim/index.js";
 import { accumulateForces, computeFaceNormals, computeThetas } from "@kirigami/sim/forces.js";
+import { computeStructuralFrame } from "@kirigami/sim/structural.js";
 import { packModel } from "@kirigami/sim/gpu/pack.js";
 
 const STATE = computeState({
@@ -313,3 +316,119 @@ describe("MechanicsFrame history (F4)", () => {
     }
   });
 });
+
+// --- Agent 3 (apex-symmetry fix): per-step orbit projection in the guided solve ------------------
+//
+// The apex-hub rings (net.apexHub, three N-fold orbits) are symmetric in the flat net but, left free,
+// the explicit solver settles them into one asymmetric basin — a real ~36–38% apex-strain spread
+// across wedges (computed, not a rendering artifact). The fix keeps the hub FREE and projects each
+// orbit onto its N-fold symmetric subspace every few steps (FoldSolver.projectOrbit), removing only
+// the asymmetric component so it stays near-isometric. Guided mode only; reversible via DRIVE_APEX_HUB
+// (overridable per-call by `driveApexHub`). A static drive of the hub symmetrises but over-strains —
+// and a partial static pin even *worsens* a co-radial ring — so projection is the correct fix.
+
+/**
+ * Worst within-cluster relative strain spread over the innermost (apex) rotational clusters. Faces
+ * are grouped by the FULL flat-net (radius, angle mod 2π/N) signature, so co-radial-but-distinct
+ * apex face-types form SEPARATE clusters (a coarse-rounded signature would alias them and hide an
+ * asymmetric ring). Mirrors Agent 1's `apexStrainSpread` in structural.test.ts.
+ */
+function apexStrainSpread(net: FoldNet, strainPerFace: Float32Array, innerRings = 3): number {
+  const tau = (2 * Math.PI) / net.meta.N;
+  const clusters = new Map<string, { fs: number[]; r: number }>();
+  for (let f = 0; f < net.faces.length; f++) {
+    const [a, b, c] = net.faces[f];
+    const cx = (net.vertices[a].x + net.vertices[b].x + net.vertices[c].x) / 3;
+    const cy = (net.vertices[a].y + net.vertices[b].y + net.vertices[c].y) / 3;
+    const r = Math.hypot(cx, cy);
+    let ang = Math.atan2(cy, cx) % tau;
+    if (ang < 0) ang += tau;
+    const key = `${r.toFixed(4)}_${ang.toFixed(3)}`;
+    let cl = clusters.get(key);
+    if (!cl) clusters.set(key, (cl = { fs: [], r }));
+    cl.fs.push(f);
+  }
+  const rows = [...clusters.values()]
+    .filter((cl) => cl.fs.length >= 2)
+    .map((cl) => {
+      const vals = cl.fs.map((f) => Math.abs(strainPerFace[f]));
+      const mean = vals.reduce((s, v) => s + v, 0) / vals.length;
+      return { r: cl.r, spread: mean > 1e-9 ? (Math.max(...vals) - Math.min(...vals)) / mean : 0 };
+    })
+    .sort((p, q) => p.r - q.r);
+  return Math.max(...rows.slice(0, innerRings).map((row) => row.spread));
+}
+
+function meanBeamStrain(m: BarHingeModel): number {
+  let s = 0;
+  for (let i = 0; i < m.beams.count; i++) {
+    const a = m.beams.n0[i];
+    const b = m.beams.n1[i];
+    const l = Math.hypot(
+      m.position[3 * a] - m.position[3 * b],
+      m.position[3 * a + 1] - m.position[3 * b + 1],
+      m.position[3 * a + 2] - m.position[3 * b + 2],
+    );
+    s += Math.abs(l / m.beams.rest[i] - 1);
+  }
+  return s / m.beams.count;
+}
+
+const meanZsim = (m: BarHingeModel, ids: number[]) =>
+  ids.reduce((a, i) => a + m.position[3 * i + 2], 0) / ids.length;
+const meanRsim = (m: BarHingeModel, ids: number[]) =>
+  ids.reduce((a, i) => a + Math.hypot(m.position[3 * i], m.position[3 * i + 1]), 0) / ids.length;
+
+for (const N of [6, 8]) {
+  describe(`apex-symmetry fix (guided projection, N=${N})`, () => {
+    const st = computeState({ edgeCount: N, edgeLength: 100, totalCurvature: 100, materialThickness: 1 });
+
+    it("orbit projection collapses the apex strain asymmetry (free ≫ projected)", () => {
+      const free = buildFoldScene(st, { driveApexHub: false });
+      free.solver.solve(16000, 1);
+      const freeSpread = apexStrainSpread(
+        free.net,
+        computeStructuralFrame(free.model, free.solver.theta, 1).strainPerFace,
+      );
+
+      const fixed = buildFoldScene(st); // default: projection on
+      fixed.solver.solve(16000, 1);
+      const fixedSpread = apexStrainSpread(
+        fixed.net,
+        computeStructuralFrame(fixed.model, fixed.solver.theta, 1).strainPerFace,
+      );
+
+      expect(freeSpread).toBeGreaterThan(0.2); // the documented ~36–38% asymmetry
+      expect(fixedSpread).toBeLessThanOrEqual(0.06); // acceptance ≤ 6% (projection → ~0%)
+    });
+
+    it("stays near-isometric: mean bar strain not materially worse than the free-hub baseline", () => {
+      const free = buildFoldScene(st, { driveApexHub: false });
+      free.solver.solve(16000, 1);
+      const fixed = buildFoldScene(st);
+      fixed.solver.solve(16000, 1);
+      expect(meanBeamStrain(fixed.model)).toBeLessThan(meanBeamStrain(free.model) + 0.02);
+    });
+
+    it("preserves the cone shape: tip height ≈ H and base radius ≈ R within 1%", () => {
+      const { net, model, solver } = buildFoldScene(st);
+      solver.solve(16000, 1);
+      const tipH = Math.abs(meanZsim(model, net.base) - meanZsim(model, net.tips));
+      const baseR = meanRsim(model, net.base);
+      expect(Math.abs(tipH - net.meta.H) / net.meta.H).toBeLessThan(0.01);
+      expect(Math.abs(baseR - net.meta.R) / net.meta.R).toBeLessThan(0.01);
+    });
+
+    it("is reversible: projection wired only when on; the hub is never kinematically driven", () => {
+      const on = buildFoldScene(st);
+      const off = buildFoldScene(st, { driveApexHub: false });
+      // on ⇒ three N-fold orbits handed to the solver to project …
+      expect(on.solver.symmetryOrbits?.length).toBe(3);
+      expect(on.solver.symmetryOrbits?.every((o) => o.length === N)).toBe(true);
+      // … off ⇒ no projection ⇒ exact pre-fix free-hub output.
+      expect(off.solver.symmetryOrbits).toBeUndefined();
+      // the hub is projected (free), never kinematically driven, either way.
+      expect(on.net.apexHub.every((i) => on.model.driven[i] === 0)).toBe(true);
+    });
+  });
+}
