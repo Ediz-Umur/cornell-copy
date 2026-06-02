@@ -2,8 +2,8 @@
 
 ## Files
 
-- [kirigami/sim/foldnet.ts](/Users/emredayangac/Documents/AKDE/kirigami/sim/foldnet.ts)
-- [kirigami/sim/model.ts](/Users/emredayangac/Documents/AKDE/kirigami/sim/model.ts)
+- [kirigami/sim/foldnet.ts](../../../kirigami/sim/foldnet.ts)
+- [kirigami/sim/model.ts](../../../kirigami/sim/model.ts)
 
 ## `foldnet.ts`
 

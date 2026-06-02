@@ -2,14 +2,14 @@
 
 ## Files
 
-- [kirigami/model/types.ts](/Users/emredayangac/Documents/AKDE/kirigami/model/types.ts)
-- [kirigami/model/geometry.ts](/Users/emredayangac/Documents/AKDE/kirigami/model/geometry.ts)
-- [kirigami/model/constraints.ts](/Users/emredayangac/Documents/AKDE/kirigami/model/constraints.ts)
-- [kirigami/model/validation.ts](/Users/emredayangac/Documents/AKDE/kirigami/model/validation.ts)
-- [kirigami/model/pattern.ts](/Users/emredayangac/Documents/AKDE/kirigami/model/pattern.ts)
-- [kirigami/model/svg-export.ts](/Users/emredayangac/Documents/AKDE/kirigami/model/svg-export.ts)
-- [kirigami/model/zip.ts](/Users/emredayangac/Documents/AKDE/kirigami/model/zip.ts)
-- [kirigami/model/index.ts](/Users/emredayangac/Documents/AKDE/kirigami/model/index.ts)
+- [kirigami/model/types.ts](../../../kirigami/model/types.ts)
+- [kirigami/model/geometry.ts](../../../kirigami/model/geometry.ts)
+- [kirigami/model/constraints.ts](../../../kirigami/model/constraints.ts)
+- [kirigami/model/validation.ts](../../../kirigami/model/validation.ts)
+- [kirigami/model/pattern.ts](../../../kirigami/model/pattern.ts)
+- [kirigami/model/svg-export.ts](../../../kirigami/model/svg-export.ts)
+- [kirigami/model/zip.ts](../../../kirigami/model/zip.ts)
+- [kirigami/model/index.ts](../../../kirigami/model/index.ts)
 
 ## Purpose
 
@@ -26,10 +26,10 @@ If a function in this subsystem needs DOM access, it is probably in the wrong la
 
 ## Documents in this folder
 
-- [geometry.md](/Users/emredayangac/Documents/AKDE/docs/subsystems/model/geometry.md)
-- [constraints-and-validation.md](/Users/emredayangac/Documents/AKDE/docs/subsystems/model/constraints-and-validation.md)
-- [pattern-and-export.md](/Users/emredayangac/Documents/AKDE/docs/subsystems/model/pattern-and-export.md)
-- [barrel.md](/Users/emredayangac/Documents/AKDE/docs/subsystems/model/barrel.md)
+- [geometry.md](geometry.md)
+- [constraints-and-validation.md](constraints-and-validation.md)
+- [pattern-and-export.md](pattern-and-export.md)
+- [barrel.md](barrel.md)
 
 ## Cross-layer contract
 
@@ -44,5 +44,5 @@ If model meaning changes, update:
 
 1. model code
 2. tests
-3. [theory/current-formulas.tex](/Users/emredayangac/Documents/AKDE/theory/current-formulas.tex)
+3. [theory/current-formulas.tex](../../../theory/current-formulas.tex)
 4. relevant subsystem docs

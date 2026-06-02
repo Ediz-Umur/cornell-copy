@@ -2,9 +2,9 @@
 
 ## Files
 
-- [kirigami/model/pattern.ts](/Users/emredayangac/Documents/AKDE/kirigami/model/pattern.ts)
-- [kirigami/model/svg-export.ts](/Users/emredayangac/Documents/AKDE/kirigami/model/svg-export.ts)
-- [kirigami/model/zip.ts](/Users/emredayangac/Documents/AKDE/kirigami/model/zip.ts)
+- [kirigami/model/pattern.ts](../../../kirigami/model/pattern.ts)
+- [kirigami/model/svg-export.ts](../../../kirigami/model/svg-export.ts)
+- [kirigami/model/zip.ts](../../../kirigami/model/zip.ts)
 
 ## `pattern.ts`
 

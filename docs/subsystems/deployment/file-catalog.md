@@ -3,7 +3,7 @@
 This catalog documents the code and configuration files involved in build and
 deployment.
 
-## [package.json](/Users/emredayangac/Documents/AKDE/package.json)
+## [package.json](../../../package.json)
 
 ### Purpose
 
@@ -51,7 +51,7 @@ Development:
 Docs, CI, and local workflow assume `dev`, `build`, `test`, and `preview`
 continue to exist.
 
-## [vite.config.ts](/Users/emredayangac/Documents/AKDE/vite.config.ts)
+## [vite.config.ts](../../../vite.config.ts)
 
 ### Purpose
 
@@ -96,7 +96,7 @@ GitHub Pages serves this repo under `/AKDE/`, so production assets must be
 built with that base unless the deployment target changes. The workflow uploads
 root `dist`, so `outDir` must stay aligned with CI.
 
-## [vitest.config.ts](/Users/emredayangac/Documents/AKDE/vitest.config.ts)
+## [vitest.config.ts](../../../vitest.config.ts)
 
 ### Purpose
 
@@ -121,7 +121,7 @@ Vitest test-runner configuration.
 The simulation core and model tests must remain Node-compatible. Browser-only
 code should stay behind dynamic imports or be isolated from this test config.
 
-## [tsconfig.json](/Users/emredayangac/Documents/AKDE/tsconfig.json)
+## [tsconfig.json](../../../tsconfig.json)
 
 ### Purpose
 
@@ -160,7 +160,7 @@ TypeScript compiler configuration.
 `noEmit` means typechecking is separate from bundle output. Vite remains
 responsible for browser build output.
 
-## [.github/workflows/deploy.yml](/Users/emredayangac/Documents/AKDE/.github/workflows/deploy.yml)
+## [.github/workflows/deploy.yml](../../../.github/workflows/deploy.yml)
 
 ### Purpose
 

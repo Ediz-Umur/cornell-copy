@@ -2,7 +2,7 @@
 
 ## File
 
-- [kirigami/sim/build.ts](/Users/emredayangac/Documents/AKDE/kirigami/sim/build.ts)
+- [kirigami/sim/build.ts](../../../kirigami/sim/build.ts)
 
 ## Purpose
 

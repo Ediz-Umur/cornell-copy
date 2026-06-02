@@ -4,28 +4,28 @@ This folder splits the codebase documentation by subsystem instead of trying to 
 
 ## Documents
 
-- [file-reference.md](/Users/emredayangac/Documents/AKDE/docs/subsystems/file-reference.md)
+- [file-reference.md](file-reference.md)
   - Detailed file-by-file code reference: exports, internal sequencing, contracts, and test coverage.
 
-- [app-shell/README.md](/Users/emredayangac/Documents/AKDE/docs/subsystems/app-shell/README.md)
+- [app-shell/README.md](app-shell/README.md)
   - Browser entrypoint, DOM bootstrap, static HTML, CSS, and top-level composition.
 
-- [controller/README.md](/Users/emredayangac/Documents/AKDE/docs/subsystems/controller/README.md)
+- [controller/README.md](controller/README.md)
   - Recompute pipeline, validation flow, view orchestration, and derived-field formatting.
 
-- [model/README.md](/Users/emredayangac/Documents/AKDE/docs/subsystems/model/README.md)
+- [model/README.md](model/README.md)
   - Geometry, constraints, validation, pattern generation, SVG export, and ZIP packaging.
 
-- [views/README.md](/Users/emredayangac/Documents/AKDE/docs/subsystems/views/README.md)
+- [views/README.md](views/README.md)
   - Input, checklist, pattern, export, and simulation modal/canvas responsibilities.
 
-- [simulation/README.md](/Users/emredayangac/Documents/AKDE/docs/subsystems/simulation/README.md)
+- [simulation/README.md](simulation/README.md)
   - Fold-net topology, bar-and-hinge model, solver, GPU path, and scene construction.
 
-- [deployment/README.md](/Users/emredayangac/Documents/AKDE/docs/subsystems/deployment/README.md)
+- [deployment/README.md](deployment/README.md)
   - Vite root/output structure, GitHub Pages base path, and deployment workflow.
 
-- [tests/README.md](/Users/emredayangac/Documents/AKDE/docs/subsystems/tests/README.md)
+- [tests/README.md](tests/README.md)
   - What the tests assert and which contracts they lock down.
 
 ## Reading order

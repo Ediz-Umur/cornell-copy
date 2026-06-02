@@ -5,7 +5,7 @@ model layer owns math, validation, constraints, pattern geometry, SVG export,
 and ZIP packaging. It should remain browser-independent except for APIs that
 are already available in the browser and Node test environment.
 
-## [kirigami/model/types.ts](/Users/emredayangac/Documents/AKDE/kirigami/model/types.ts)
+## [kirigami/model/types.ts](../../../kirigami/model/types.ts)
 
 ### Purpose
 
@@ -105,7 +105,7 @@ part of user-facing behavior.
 
 That is why shape changes here have such a wide blast radius.
 
-## [kirigami/model/geometry.ts](/Users/emredayangac/Documents/AKDE/kirigami/model/geometry.ts)
+## [kirigami/model/geometry.ts](../../../kirigami/model/geometry.ts)
 
 ### Purpose
 
@@ -263,7 +263,7 @@ The most sensitive edits in this file are:
 - changing `defaultInputs()`
 - changing the order or composition of fields returned by `computeDerived(...)`
 
-## [kirigami/model/constraints.ts](/Users/emredayangac/Documents/AKDE/kirigami/model/constraints.ts)
+## [kirigami/model/constraints.ts](../../../kirigami/model/constraints.ts)
 
 ### Purpose
 
@@ -345,7 +345,7 @@ Checklist ordering in the UI depends on this order.
 This file assumes `KirigamiState` exists. It does not reject raw user inputs.
 That is `validation.ts` and controller responsibility.
 
-## [kirigami/model/validation.ts](/Users/emredayangac/Documents/AKDE/kirigami/model/validation.ts)
+## [kirigami/model/validation.ts](../../../kirigami/model/validation.ts)
 
 ### Purpose
 
@@ -371,7 +371,7 @@ knows how to map the two possible errors onto the two fields.
 That makes the file intentionally simple, but it is not yet a general
 validation framework.
 
-## [kirigami/model/pattern.ts](/Users/emredayangac/Documents/AKDE/kirigami/model/pattern.ts)
+## [kirigami/model/pattern.ts](../../../kirigami/model/pattern.ts)
 
 ### Purpose
 
@@ -498,7 +498,7 @@ Private helpers include:
 - `outerEdgeLength` affects rendered polygon base span and molecule chord width.
 - The returned viewBox is shifted to non-negative coordinates with margin.
 
-## [kirigami/model/svg-export.ts](/Users/emredayangac/Documents/AKDE/kirigami/model/svg-export.ts)
+## [kirigami/model/svg-export.ts](../../../kirigami/model/svg-export.ts)
 
 ### Purpose
 
@@ -595,7 +595,7 @@ Closed boundary and major-cut paths are combined into a filled even-odd body
 with no stroke. This avoids stroke halos and double-cut behavior in downstream
 cutting workflows. Minor cuts remain stroked interior paths.
 
-## [kirigami/model/zip.ts](/Users/emredayangac/Documents/AKDE/kirigami/model/zip.ts)
+## [kirigami/model/zip.ts](../../../kirigami/model/zip.ts)
 
 ### Purpose
 
@@ -642,7 +642,7 @@ After all entries:
 Those omissions are intentional because export archives contain only a few
 small SVG files.
 
-## [kirigami/model/index.ts](/Users/emredayangac/Documents/AKDE/kirigami/model/index.ts)
+## [kirigami/model/index.ts](../../../kirigami/model/index.ts)
 
 ### Purpose
 

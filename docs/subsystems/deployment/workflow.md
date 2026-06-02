@@ -2,7 +2,7 @@
 
 ## File
 
-- [.github/workflows/deploy.yml](/Users/emredayangac/Documents/AKDE/.github/workflows/deploy.yml)
+- [.github/workflows/deploy.yml](../../../.github/workflows/deploy.yml)
 
 ## Build result
 

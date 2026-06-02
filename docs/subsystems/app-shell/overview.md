@@ -21,8 +21,8 @@ It does not own:
 
 The shell-level boot sequence is:
 
-1. Vite serves [app/index.html](/Users/emredayangac/Documents/AKDE/app/index.html).
-2. [app/main.ts](/Users/emredayangac/Documents/AKDE/app/main.ts) creates mount nodes under `#app`.
+1. Vite serves [app/index.html](../../../app/index.html).
+2. [app/main.ts](../../../app/main.ts) creates mount nodes under `#app`.
 3. It instantiates the three main views:
    - inputs
    - constraints
