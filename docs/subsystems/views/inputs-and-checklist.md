@@ -2,8 +2,8 @@
 
 ## Files
 
-- [kirigami/view/inputs-panel.ts](/Users/emredayangac/Documents/AKDE/kirigami/view/inputs-panel.ts)
-- [kirigami/view/checklist-view.ts](/Users/emredayangac/Documents/AKDE/kirigami/view/checklist-view.ts)
+- [kirigami/view/inputs-panel.ts](../../../kirigami/view/inputs-panel.ts)
+- [kirigami/view/checklist-view.ts](../../../kirigami/view/checklist-view.ts)
 
 ## `inputs-panel.ts`
 

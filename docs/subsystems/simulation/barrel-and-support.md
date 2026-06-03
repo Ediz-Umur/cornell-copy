@@ -2,9 +2,9 @@
 
 ## Files
 
-- [kirigami/sim/index.ts](/Users/emredayangac/Documents/AKDE/kirigami/sim/index.ts)
-- [kirigami/sim/vec3.ts](/Users/emredayangac/Documents/AKDE/kirigami/sim/vec3.ts)
-- [theory/sim-ecs.md](/Users/emredayangac/Documents/AKDE/theory/sim-ecs.md)
+- [kirigami/sim/index.ts](../../../kirigami/sim/index.ts)
+- [kirigami/sim/vec3.ts](../../../kirigami/sim/vec3.ts)
+- [theory/sim-ecs.md](../../../theory/sim-ecs.md)
 
 ## `index.ts`
 

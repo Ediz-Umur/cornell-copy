@@ -2,8 +2,8 @@
 
 ## Files
 
-- [vite.config.ts](/Users/emredayangac/Documents/AKDE/vite.config.ts)
-- [app/index.html](/Users/emredayangac/Documents/AKDE/app/index.html)
+- [vite.config.ts](../../../vite.config.ts)
+- [app/index.html](../../../app/index.html)
 
 ## Current hosting target
 

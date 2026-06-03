@@ -4,7 +4,7 @@ This catalog documents what each test file protects and which source files it
 is meant to constrain. Files ending in `.test.ts` are part of the normal Vitest
 suite. Files beginning with `_diag` are manual diagnostics.
 
-## [tests/geometry.test.ts](/Users/emredayangac/Documents/AKDE/tests/geometry.test.ts)
+## [tests/geometry.test.ts](../../../tests/geometry.test.ts)
 
 ### Purpose
 
@@ -26,7 +26,7 @@ End-to-end scalar geometry checks for representative full states.
 The full scalar pipeline should continue to match the documented formulas for a
 known hand-checkable case.
 
-## [tests/geometry-functions.test.ts](/Users/emredayangac/Documents/AKDE/tests/geometry-functions.test.ts)
+## [tests/geometry-functions.test.ts](../../../tests/geometry-functions.test.ts)
 
 ### Purpose
 
@@ -55,7 +55,7 @@ Helper-level unit tests for individual geometry functions.
 Low-level formulas remain individually correct even if the aggregate pipeline is
 refactored.
 
-## [tests/constraints.test.ts](/Users/emredayangac/Documents/AKDE/tests/constraints.test.ts)
+## [tests/constraints.test.ts](../../../tests/constraints.test.ts)
 
 ### Purpose
 
@@ -78,7 +78,7 @@ Checks C1-C6 residuals and pass/fail semantics.
 
 Constraint rows are stable UI-facing diagnostics, not just booleans.
 
-## [tests/validation.test.ts](/Users/emredayangac/Documents/AKDE/tests/validation.test.ts)
+## [tests/validation.test.ts](../../../tests/validation.test.ts)
 
 ### Purpose
 
@@ -101,7 +101,7 @@ Protects raw input validation and its separation from constraints.
 Invalid input should short-circuit before pattern generation, while computed
 constraint failures remain separate.
 
-## [tests/pattern.test.ts](/Users/emredayangac/Documents/AKDE/tests/pattern.test.ts)
+## [tests/pattern.test.ts](../../../tests/pattern.test.ts)
 
 ### Purpose
 
@@ -135,7 +135,7 @@ Broad geometry contract for `PatternNet`.
 The rendered SVG net has stable topology, role ordering, and geometric meaning.
 Export and visual rendering depend on this.
 
-## [tests/svg-export.test.ts](/Users/emredayangac/Documents/AKDE/tests/svg-export.test.ts)
+## [tests/svg-export.test.ts](../../../tests/svg-export.test.ts)
 
 ### Purpose
 
@@ -165,7 +165,7 @@ Tests export serialization and Cricut-oriented operation splitting.
 
 Exported files remain machine-oriented, registered, and separated by operation.
 
-## [tests/zip.test.ts](/Users/emredayangac/Documents/AKDE/tests/zip.test.ts)
+## [tests/zip.test.ts](../../../tests/zip.test.ts)
 
 ### Purpose
 
@@ -190,7 +190,7 @@ Low-level tests for the dependency-free ZIP writer.
 The export archive does not depend on text-only assumptions or external ZIP
 libraries.
 
-## [tests/formatters.test.ts](/Users/emredayangac/Documents/AKDE/tests/formatters.test.ts)
+## [tests/formatters.test.ts](../../../tests/formatters.test.ts)
 
 ### Purpose
 
@@ -211,7 +211,7 @@ Tests controller display formatting helpers.
 
 Derived field display strings remain stable.
 
-## [tests/vec3.test.ts](/Users/emredayangac/Documents/AKDE/tests/vec3.test.ts)
+## [tests/vec3.test.ts](../../../tests/vec3.test.ts)
 
 ### Purpose
 
@@ -236,7 +236,7 @@ Tests dependency-free simulation vector helpers.
 
 The simulation core can rely on vector helpers without importing Three.js.
 
-## [tests/sim.test.ts](/Users/emredayangac/Documents/AKDE/tests/sim.test.ts)
+## [tests/sim.test.ts](../../../tests/sim.test.ts)
 
 ### Purpose
 
@@ -272,42 +272,42 @@ Simulation topology, CPU force math, and GPU packing remain aligned.
 Diagnostic files are not part of the normal Vitest contract. They are used for
 manual geometry investigations and print values to stdout.
 
-### [tests/_diag-chord.ts](/Users/emredayangac/Documents/AKDE/tests/_diag-chord.ts)
+### [tests/_diag-chord.ts](../../../tests/_diag-chord.ts)
 
 Checks whether generated minor cuts accidentally lie on the outer chord or are
 too short across several `N` values.
 
-### [tests/_diag-minor2.ts](/Users/emredayangac/Documents/AKDE/tests/_diag-minor2.ts)
+### [tests/_diag-minor2.ts](../../../tests/_diag-minor2.ts)
 
 Prints detailed endpoint and inwardness measurements for a representative
 minor-cut case.
 
-### [tests/_diag-minor3.ts](/Users/emredayangac/Documents/AKDE/tests/_diag-minor3.ts)
+### [tests/_diag-minor3.ts](../../../tests/_diag-minor3.ts)
 
 Compares net-emitted minor cuts with reconstructed molecule geometry for
 debugging endpoint placement.
 
-### [tests/_diag-null.ts](/Users/emredayangac/Documents/AKDE/tests/_diag-null.ts)
+### [tests/_diag-null.ts](../../../tests/_diag-null.ts)
 
 Investigates null or zero-length minor-cut endpoints across parameter sweeps.
 
-### [tests/_diag-null2.ts](/Users/emredayangac/Documents/AKDE/tests/_diag-null2.ts)
+### [tests/_diag-null2.ts](../../../tests/_diag-null2.ts)
 
 Secondary null-endpoint diagnostic for alternate sweep conditions.
 
-### [tests/_diag-outer.ts](/Users/emredayangac/Documents/AKDE/tests/_diag-outer.ts)
+### [tests/_diag-outer.ts](../../../tests/_diag-outer.ts)
 
 Checks whether minor-cut starts match molecule outer vertices and whether cuts
 stay above a minimum visible length.
 
-### [tests/_diag-overlap.ts](/Users/emredayangac/Documents/AKDE/tests/_diag-overlap.ts)
+### [tests/_diag-overlap.ts](../../../tests/_diag-overlap.ts)
 
 Measures endpoint distance to outer chords for overlap debugging.
 
-### [tests/_diag-sweep.ts](/Users/emredayangac/Documents/AKDE/tests/_diag-sweep.ts)
+### [tests/_diag-sweep.ts](../../../tests/_diag-sweep.ts)
 
 Sweeps `N` and `H` values looking for short minor-cut paths.
 
-### [tests/_diag-viewbox.ts](/Users/emredayangac/Documents/AKDE/tests/_diag-viewbox.ts)
+### [tests/_diag-viewbox.ts](../../../tests/_diag-viewbox.ts)
 
 Checks whether cut points lie inside the emitted viewBox.

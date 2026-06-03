@@ -4,7 +4,7 @@ This catalog documents the forward-folding simulation files in implementation
 detail. The simulation layer is downstream of the scalar kirigami model and is
 kept mostly independent of DOM and Three.js so it can be tested in Node.
 
-## [kirigami/sim/vec3.ts](/Users/emredayangac/Documents/AKDE/kirigami/sim/vec3.ts)
+## [kirigami/sim/vec3.ts](../../../kirigami/sim/vec3.ts)
 
 ### Purpose
 
@@ -30,7 +30,7 @@ Minimal dependency-free 3D vector utility module.
 - `normalize` returns the zero vector when length is below `1e-12`.
 - The file imports nothing, which keeps simulation tests independent of Three.js.
 
-## [kirigami/sim/foldnet.ts](/Users/emredayangac/Documents/AKDE/kirigami/sim/foldnet.ts)
+## [kirigami/sim/foldnet.ts](../../../kirigami/sim/foldnet.ts)
 
 ### Purpose
 
@@ -106,7 +106,7 @@ Generic helper for tests and external meshes:
 - Marks boundary edges as `B`.
 - Fills missing metadata with defaults.
 
-## [kirigami/sim/model.ts](/Users/emredayangac/Documents/AKDE/kirigami/sim/model.ts)
+## [kirigami/sim/model.ts](../../../kirigami/sim/model.ts)
 
 ### Purpose
 
@@ -198,7 +198,7 @@ Assembly sequence:
 
 Sets `model.fixed[i]` for an iterable of node IDs. Mass is left unchanged.
 
-## [kirigami/sim/forces.ts](/Users/emredayangac/Documents/AKDE/kirigami/sim/forces.ts)
+## [kirigami/sim/forces.ts](../../../kirigami/sim/forces.ts)
 
 ### Purpose
 
@@ -255,7 +255,7 @@ Forward Euler integration:
 Finds maximum axial frequency from beam stiffness and mass, then returns a
 stability-limited timestep with a safety factor.
 
-## [kirigami/sim/solver.ts](/Users/emredayangac/Documents/AKDE/kirigami/sim/solver.ts)
+## [kirigami/sim/solver.ts](../../../kirigami/sim/solver.ts)
 
 ### Purpose
 
@@ -318,7 +318,7 @@ Driven nodes are also fixed, so force integration does not move them.
 Standalone helper for tests. It recomputes normals and measures signed dihedral
 angle across a specified shared edge.
 
-## [kirigami/sim/build.ts](/Users/emredayangac/Documents/AKDE/kirigami/sim/build.ts)
+## [kirigami/sim/build.ts](../../../kirigami/sim/build.ts)
 
 ### Purpose
 
@@ -376,7 +376,7 @@ Creates a four-node, two-triangle hinge for tests:
 - one interior valley crease
 - target fold angle overridden to the supplied value
 
-## [kirigami/sim/index.ts](/Users/emredayangac/Documents/AKDE/kirigami/sim/index.ts)
+## [kirigami/sim/index.ts](../../../kirigami/sim/index.ts)
 
 ### Purpose
 
@@ -401,7 +401,7 @@ This barrel does not export:
 
 That keeps tests and non-browser code able to import `kirigami/sim/index.ts`.
 
-## [kirigami/sim/gpu/pack.ts](/Users/emredayangac/Documents/AKDE/kirigami/sim/gpu/pack.ts)
+## [kirigami/sim/gpu/pack.ts](../../../kirigami/sim/gpu/pack.ts)
 
 ### Purpose
 
@@ -451,7 +451,7 @@ Steps:
 The layout lets each node shader gather all force contributions touching that
 node.
 
-## [kirigami/sim/gpu/gpu-solver.ts](/Users/emredayangac/Documents/AKDE/kirigami/sim/gpu/gpu-solver.ts)
+## [kirigami/sim/gpu/gpu-solver.ts](../../../kirigami/sim/gpu/gpu-solver.ts)
 
 ### Purpose
 
@@ -501,7 +501,7 @@ The constructor is private; callers use `create(...)`.
 - `structuredCloneUniforms(...)`
   - Gives each GPU variable material separate uniform wrapper objects while sharing texture values.
 
-## [kirigami/sim/gpu/shaders.ts](/Users/emredayangac/Documents/AKDE/kirigami/sim/gpu/shaders.ts)
+## [kirigami/sim/gpu/shaders.ts](../../../kirigami/sim/gpu/shaders.ts)
 
 ### Purpose
 

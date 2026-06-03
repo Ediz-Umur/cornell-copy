@@ -6,7 +6,7 @@ file exports, what state it owns, and what other files depend on.
 
 ## App Shell
 
-### [app/index.html](/Users/emredayangac/Documents/AKDE/app/index.html)
+### [app/index.html](../../app/index.html)
 
 The Vite HTML entry file. It declares the browser document metadata, loads
 `./styles.css`, and provides the DOM anchors used by the TypeScript app.
@@ -21,7 +21,7 @@ Important elements:
 This file contains no application state and no kirigami formulas. Its contract
 is stable DOM structure for the composition root.
 
-### [app/main.ts](/Users/emredayangac/Documents/AKDE/app/main.ts)
+### [app/main.ts](../../app/main.ts)
 
 The browser composition root. It is the only file that directly wires together
 the app shell, views, controller, export modal, and simulation modal.
@@ -44,7 +44,7 @@ The provider callbacks are deliberately lazy:
 This keeps modal lifecycle out of the controller and keeps `main.ts` as the
 single place where all top-level dependencies meet.
 
-### [app/styles.css](/Users/emredayangac/Documents/AKDE/app/styles.css)
+### [app/styles.css](../../app/styles.css)
 
 Global stylesheet for layout, panels, SVG roles, modals, form states, and the
 simulation/export UI. The CSS class names are part of the view contract because
@@ -64,7 +64,7 @@ or updated together with the view files.
 
 ## Controller
 
-### [kirigami/controller/kirigami-controller.ts](/Users/emredayangac/Documents/AKDE/kirigami/controller/kirigami-controller.ts)
+### [kirigami/controller/kirigami-controller.ts](../../kirigami/controller/kirigami-controller.ts)
 
 The orchestration layer between DOM views and pure model functions.
 
@@ -113,7 +113,7 @@ Important contract: the controller is the only layer that knows the input view,
 computed model state, checklist view, pattern view, and export generation path.
 Views should not call model formulas directly.
 
-### [kirigami/controller/formatters.ts](/Users/emredayangac/Documents/AKDE/kirigami/controller/formatters.ts)
+### [kirigami/controller/formatters.ts](../../kirigami/controller/formatters.ts)
 
 Small display-formatting helpers used by the controller and tests.
 
@@ -128,7 +128,7 @@ numbers for UI display.
 
 ## Model Layer
 
-### [kirigami/model/types.ts](/Users/emredayangac/Documents/AKDE/kirigami/model/types.ts)
+### [kirigami/model/types.ts](../../kirigami/model/types.ts)
 
 The cross-layer type contract. Most files import these interfaces either
 directly or through the model barrel.
@@ -144,7 +144,7 @@ Exports:
 Changing these shapes has high blast radius: controller rendering, views, tests,
 export code, and simulation all assume the current names.
 
-### [kirigami/model/geometry.ts](/Users/emredayangac/Documents/AKDE/kirigami/model/geometry.ts)
+### [kirigami/model/geometry.ts](../../kirigami/model/geometry.ts)
 
 Pure scalar geometry for the uniform edge-molecule model.
 
@@ -185,7 +185,7 @@ Important nuance: `computeMinorCutLength(...)` exposes all candidate strategies,
 but `computeDerived(...)` directly uses `computeFoldReach(rApex, w)` because that
 is the active implementation. Tests assert this behavior.
 
-### [kirigami/model/constraints.ts](/Users/emredayangac/Documents/AKDE/kirigami/model/constraints.ts)
+### [kirigami/model/constraints.ts](../../kirigami/model/constraints.ts)
 
 Transforms a valid `KirigamiState` into checklist rows.
 
@@ -212,7 +212,7 @@ Messages:
 Validation is intentionally absent here. Field-invalid inputs are handled before
 `KirigamiState` exists.
 
-### [kirigami/model/validation.ts](/Users/emredayangac/Documents/AKDE/kirigami/model/validation.ts)
+### [kirigami/model/validation.ts](../../kirigami/model/validation.ts)
 
 Raw input validation before geometry computation.
 
@@ -231,7 +231,7 @@ Return shape is simple: an error string or `null`. The controller maps these
 messages onto specific fields. This keeps invalid input behavior separate from
 residual-bearing constraints.
 
-### [kirigami/model/pattern.ts](/Users/emredayangac/Documents/AKDE/kirigami/model/pattern.ts)
+### [kirigami/model/pattern.ts](../../kirigami/model/pattern.ts)
 
 Converts `KirigamiState` into SVG-ready 2D pattern geometry.
 
@@ -287,7 +287,7 @@ Important rendering contract: `segments` are ordered for paint order. Tests
 check that polygons render before molecules, creases/cuts render after fills,
 and boundary renders last.
 
-### [kirigami/model/svg-export.ts](/Users/emredayangac/Documents/AKDE/kirigami/model/svg-export.ts)
+### [kirigami/model/svg-export.ts](../../kirigami/model/svg-export.ts)
 
 Transforms a `PatternNet` into Cricut-oriented SVG assets and modal previews.
 
@@ -319,7 +319,7 @@ Internal markup helpers:
 Important export behavior: cut and score files share the same viewBox and mm
 dimensions so they register correctly when imported into Cricut workflows.
 
-### [kirigami/model/zip.ts](/Users/emredayangac/Documents/AKDE/kirigami/model/zip.ts)
+### [kirigami/model/zip.ts](../../kirigami/model/zip.ts)
 
 Dependency-free ZIP writer using STORE mode with no compression.
 
@@ -340,7 +340,7 @@ Implementation details:
 This exists so the browser export path can bundle SVG files without adding a
 third-party ZIP dependency.
 
-### [kirigami/model/index.ts](/Users/emredayangac/Documents/AKDE/kirigami/model/index.ts)
+### [kirigami/model/index.ts](../../kirigami/model/index.ts)
 
 Model barrel. It re-exports the stable public model API used by tests and
 cross-layer imports.
@@ -359,7 +359,7 @@ The barrel intentionally does not export private geometry helpers from
 
 ## View Layer
 
-### [kirigami/view/inputs-panel.ts](/Users/emredayangac/Documents/AKDE/kirigami/view/inputs-panel.ts)
+### [kirigami/view/inputs-panel.ts](../../kirigami/view/inputs-panel.ts)
 
 DOM view for user inputs and derived scalar readouts.
 
@@ -392,7 +392,7 @@ Coercion behavior:
 This view does not compute derived geometry. It only reads user input and
 renders controller-provided display rows.
 
-### [kirigami/view/checklist-view.ts](/Users/emredayangac/Documents/AKDE/kirigami/view/checklist-view.ts)
+### [kirigami/view/checklist-view.ts](../../kirigami/view/checklist-view.ts)
 
 Read-only constraint checklist.
 
@@ -418,7 +418,7 @@ Internal helpers:
 This file is intentionally presentation-only. Constraint labels, IDs, residuals,
 and messages are supplied by the model.
 
-### [kirigami/view/pattern-canvas.ts](/Users/emredayangac/Documents/AKDE/kirigami/view/pattern-canvas.ts)
+### [kirigami/view/pattern-canvas.ts](../../kirigami/view/pattern-canvas.ts)
 
 SVG renderer for `PatternNet`.
 
@@ -445,7 +445,7 @@ Constructor output:
 The `_state` argument is accepted for interface consistency but is not used
 currently.
 
-### [kirigami/view/export-modal.ts](/Users/emredayangac/Documents/AKDE/kirigami/view/export-modal.ts)
+### [kirigami/view/export-modal.ts](../../kirigami/view/export-modal.ts)
 
 Header export button and modal.
 
@@ -479,7 +479,7 @@ Downloads:
 Invalid input path: when the provider returns `null`, previews are empty and
 download buttons are disabled.
 
-### [kirigami/view/sim-modal.ts](/Users/emredayangac/Documents/AKDE/kirigami/view/sim-modal.ts)
+### [kirigami/view/sim-modal.ts](../../kirigami/view/sim-modal.ts)
 
 Header simulation button and modal hosting the Three.js canvas.
 
@@ -510,7 +510,7 @@ Lifecycle:
 This file intentionally lazy-loads Three.js through `SimCanvas` so the initial
 app bundle does not include the 3D viewer.
 
-### [kirigami/view/sim-canvas.ts](/Users/emredayangac/Documents/AKDE/kirigami/view/sim-canvas.ts)
+### [kirigami/view/sim-canvas.ts](../../kirigami/view/sim-canvas.ts)
 
 Three.js viewport and render loop for the folding simulation.
 
@@ -560,7 +560,7 @@ Resource methods:
 This is the only view file that imports Three.js. Simulation math remains in
 `kirigami/sim/` so it can be tested in Node.
 
-### [kirigami/view/index.ts](/Users/emredayangac/Documents/AKDE/kirigami/view/index.ts)
+### [kirigami/view/index.ts](../../kirigami/view/index.ts)
 
 View barrel. It re-exports:
 
@@ -575,7 +575,7 @@ View barrel. It re-exports:
 
 ## Simulation Layer
 
-### [kirigami/sim/vec3.ts](/Users/emredayangac/Documents/AKDE/kirigami/sim/vec3.ts)
+### [kirigami/sim/vec3.ts](../../kirigami/sim/vec3.ts)
 
 Dependency-free vector helpers for simulation code and tests.
 
@@ -596,7 +596,7 @@ Exports:
 `normalize(...)` returns the zero vector unchanged when length is near zero,
 which lets callers handle degenerate geometry without throwing.
 
-### [kirigami/sim/foldnet.ts](/Users/emredayangac/Documents/AKDE/kirigami/sim/foldnet.ts)
+### [kirigami/sim/foldnet.ts](../../kirigami/sim/foldnet.ts)
 
 Builds the topological fold mesh used by the simulation.
 
@@ -629,7 +629,7 @@ edge but still participates as a bar edge.
 `foldNetFromMesh(...)` is a generic mesh-to-fold-net helper used by tests such
 as the single-hinge solver case.
 
-### [kirigami/sim/model.ts](/Users/emredayangac/Documents/AKDE/kirigami/sim/model.ts)
+### [kirigami/sim/model.ts](../../kirigami/sim/model.ts)
 
 Assembles a struct-of-arrays bar-and-hinge model from a `FoldNet`.
 
@@ -661,7 +661,7 @@ Exports:
 
 `setFixed(...)` toggles node fixed flags without changing mass.
 
-### [kirigami/sim/forces.ts](/Users/emredayangac/Documents/AKDE/kirigami/sim/forces.ts)
+### [kirigami/sim/forces.ts](../../kirigami/sim/forces.ts)
 
 CPU reference implementation of bar-and-hinge force math.
 
@@ -683,7 +683,7 @@ Step responsibilities:
 
 This file is the Node-testable physics reference for the GPU shader path.
 
-### [kirigami/sim/solver.ts](/Users/emredayangac/Documents/AKDE/kirigami/sim/solver.ts)
+### [kirigami/sim/solver.ts](../../kirigami/sim/solver.ts)
 
 CPU solver wrapper around the force passes.
 
@@ -712,7 +712,7 @@ settling. `positions()` copies the flat position array into tuple form for
 tests. `measureTheta(...)` is a standalone test helper for a specified shared
 edge and face pair.
 
-### [kirigami/sim/build.ts](/Users/emredayangac/Documents/AKDE/kirigami/sim/build.ts)
+### [kirigami/sim/build.ts](../../kirigami/sim/build.ts)
 
 High-level simulation scene assembly.
 
@@ -739,7 +739,7 @@ folded goal positions:
 
 `singleHingeModel(...)` creates a minimal two-triangle model for solver tests.
 
-### [kirigami/sim/index.ts](/Users/emredayangac/Documents/AKDE/kirigami/sim/index.ts)
+### [kirigami/sim/index.ts](../../kirigami/sim/index.ts)
 
 Simulation barrel for Node-safe exports.
 
@@ -755,7 +755,7 @@ It re-exports:
 It deliberately does not export Three.js view code or GPU solver classes, so
 tests can import the simulation core in a plain Node environment.
 
-### [kirigami/sim/gpu/pack.ts](/Users/emredayangac/Documents/AKDE/kirigami/sim/gpu/pack.ts)
+### [kirigami/sim/gpu/pack.ts](../../kirigami/sim/gpu/pack.ts)
 
 Packs a `BarHingeModel` into float arrays suitable for GPU textures.
 
@@ -776,7 +776,7 @@ Packed data includes:
 `packModel(...)` builds incidence lists so one fragment shader invocation per
 node can gather all forces touching that node.
 
-### [kirigami/sim/gpu/gpu-solver.ts](/Users/emredayangac/Documents/AKDE/kirigami/sim/gpu/gpu-solver.ts)
+### [kirigami/sim/gpu/gpu-solver.ts](../../kirigami/sim/gpu/gpu-solver.ts)
 
 Browser-only GPU solver using Three.js `GPUComputationRenderer`.
 
@@ -801,7 +801,7 @@ Public behavior:
 The class mirrors the CPU solver surface closely enough for `SimCanvas` to use
 GPU first and CPU as a fallback.
 
-### [kirigami/sim/gpu/shaders.ts](/Users/emredayangac/Documents/AKDE/kirigami/sim/gpu/shaders.ts)
+### [kirigami/sim/gpu/shaders.ts](../../kirigami/sim/gpu/shaders.ts)
 
 GLSL source strings for the GPU solver.
 
@@ -824,7 +824,7 @@ node gather, trading some duplicated work for a simpler node-texture layout.
 
 ## Config And Tooling
 
-### [package.json](/Users/emredayangac/Documents/AKDE/package.json)
+### [package.json](../../package.json)
 
 NPM manifest and script contract.
 
@@ -841,7 +841,7 @@ Dependencies:
 - Runtime: `three`.
 - Development: TypeScript, Vite, Vitest, Node types, and Three types.
 
-### [vite.config.ts](/Users/emredayangac/Documents/AKDE/vite.config.ts)
+### [vite.config.ts](../../vite.config.ts)
 
 Vite application config.
 
@@ -854,7 +854,7 @@ Important settings:
 - Build output goes to repository-root `dist/`, matching the Pages workflow.
 - Dev server opens a browser automatically.
 
-### [vitest.config.ts](/Users/emredayangac/Documents/AKDE/vitest.config.ts)
+### [vitest.config.ts](../../vitest.config.ts)
 
 Vitest config.
 
@@ -864,7 +864,7 @@ Important settings:
 - `globals: false` requires explicit imports from `vitest`.
 - Alias `@kirigami` matches Vite and TypeScript.
 
-### [tsconfig.json](/Users/emredayangac/Documents/AKDE/tsconfig.json)
+### [tsconfig.json](../../tsconfig.json)
 
 TypeScript compiler configuration.
 
@@ -882,16 +882,16 @@ Important settings:
 
 ### Main test files
 
-- [tests/geometry.test.ts](/Users/emredayangac/Documents/AKDE/tests/geometry.test.ts): golden square-pyramid row and end-to-end scalar invariants.
-- [tests/geometry-functions.test.ts](/Users/emredayangac/Documents/AKDE/tests/geometry-functions.test.ts): individual geometry helper behavior, clamps, degeneracy guards, scale invariance, active minor-cut formula, and defaults.
-- [tests/constraints.test.ts](/Users/emredayangac/Documents/AKDE/tests/constraints.test.ts): C1-C6 order, pass/fail behavior, residual definitions, and crafted failing states.
-- [tests/validation.test.ts](/Users/emredayangac/Documents/AKDE/tests/validation.test.ts): raw input validation and model-level `H <= 0` throw.
-- [tests/pattern.test.ts](/Users/emredayangac/Documents/AKDE/tests/pattern.test.ts): segment counts, polygon/molecule geometry, boundary alternation, fold placement, minor-cut wedge geometry, fill area, and paint order.
-- [tests/svg-export.test.ts](/Users/emredayangac/Documents/AKDE/tests/svg-export.test.ts): cut/score export split, no fill-edge stroke halo, minor-cut separation, viewBox registration, combined SVG, ZIP output, and previews.
-- [tests/zip.test.ts](/Users/emredayangac/Documents/AKDE/tests/zip.test.ts): ZIP signatures, CRC-32, binary preservation, folder paths, and central directory offsets.
-- [tests/formatters.test.ts](/Users/emredayangac/Documents/AKDE/tests/formatters.test.ts): controller formatting helpers.
-- [tests/vec3.test.ts](/Users/emredayangac/Documents/AKDE/tests/vec3.test.ts): simulation vector math.
-- [tests/sim.test.ts](/Users/emredayangac/Documents/AKDE/tests/sim.test.ts): fold-net topology, crease/cut classification, bar-and-hinge assembly, GPU packing, single-hinge fold behavior, and full guided fold behavior.
+- [tests/geometry.test.ts](../../tests/geometry.test.ts): golden square-pyramid row and end-to-end scalar invariants.
+- [tests/geometry-functions.test.ts](../../tests/geometry-functions.test.ts): individual geometry helper behavior, clamps, degeneracy guards, scale invariance, active minor-cut formula, and defaults.
+- [tests/constraints.test.ts](../../tests/constraints.test.ts): C1-C6 order, pass/fail behavior, residual definitions, and crafted failing states.
+- [tests/validation.test.ts](../../tests/validation.test.ts): raw input validation and model-level `H <= 0` throw.
+- [tests/pattern.test.ts](../../tests/pattern.test.ts): segment counts, polygon/molecule geometry, boundary alternation, fold placement, minor-cut wedge geometry, fill area, and paint order.
+- [tests/svg-export.test.ts](../../tests/svg-export.test.ts): cut/score export split, no fill-edge stroke halo, minor-cut separation, viewBox registration, combined SVG, ZIP output, and previews.
+- [tests/zip.test.ts](../../tests/zip.test.ts): ZIP signatures, CRC-32, binary preservation, folder paths, and central directory offsets.
+- [tests/formatters.test.ts](../../tests/formatters.test.ts): controller formatting helpers.
+- [tests/vec3.test.ts](../../tests/vec3.test.ts): simulation vector math.
+- [tests/sim.test.ts](../../tests/sim.test.ts): fold-net topology, crease/cut classification, bar-and-hinge assembly, GPU packing, single-hinge fold behavior, and full guided fold behavior.
 
 ### Diagnostic scripts
 

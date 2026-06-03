@@ -3,7 +3,7 @@
 This catalog documents the controller files as implementation surfaces. The
 controller subsystem is small, but it is the app's coordination spine.
 
-## [kirigami/controller/formatters.ts](/Users/emredayangac/Documents/AKDE/kirigami/controller/formatters.ts)
+## [kirigami/controller/formatters.ts](../../../kirigami/controller/formatters.ts)
 
 ### Purpose
 
@@ -36,7 +36,7 @@ Formatting belongs here instead of `kirigami/model/` because the model should
 return numbers, not UI strings. It also does not belong in views because the
 controller owns the derived-field render model.
 
-## [kirigami/controller/kirigami-controller.ts](/Users/emredayangac/Documents/AKDE/kirigami/controller/kirigami-controller.ts)
+## [kirigami/controller/kirigami-controller.ts](../../../kirigami/controller/kirigami-controller.ts)
 
 ### Purpose
 
@@ -271,8 +271,8 @@ This file may orchestrate model and view calls, but it should not:
 
 When this file changes, the most likely collateral edits are:
 
-- [kirigami/view/inputs-panel.ts](/Users/emredayangac/Documents/AKDE/kirigami/view/inputs-panel.ts)
-- [kirigami/view/checklist-view.ts](/Users/emredayangac/Documents/AKDE/kirigami/view/checklist-view.ts)
-- [kirigami/view/pattern-canvas.ts](/Users/emredayangac/Documents/AKDE/kirigami/view/pattern-canvas.ts)
-- [app/main.ts](/Users/emredayangac/Documents/AKDE/app/main.ts)
+- [kirigami/view/inputs-panel.ts](../../../kirigami/view/inputs-panel.ts)
+- [kirigami/view/checklist-view.ts](../../../kirigami/view/checklist-view.ts)
+- [kirigami/view/pattern-canvas.ts](../../../kirigami/view/pattern-canvas.ts)
+- [app/main.ts](../../../app/main.ts)
 - tests asserting derived field wording or recompute behavior

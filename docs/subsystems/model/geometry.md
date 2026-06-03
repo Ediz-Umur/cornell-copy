@@ -2,8 +2,8 @@
 
 ## Files
 
-- [kirigami/model/types.ts](/Users/emredayangac/Documents/AKDE/kirigami/model/types.ts)
-- [kirigami/model/geometry.ts](/Users/emredayangac/Documents/AKDE/kirigami/model/geometry.ts)
+- [kirigami/model/types.ts](../../../kirigami/model/types.ts)
+- [kirigami/model/geometry.ts](../../../kirigami/model/geometry.ts)
 
 ## `types.ts`
 

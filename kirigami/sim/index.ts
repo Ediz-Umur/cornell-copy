@@ -21,10 +21,30 @@ export {
   computeDt,
 } from "./forces.js";
 
-export { FoldSolver, measureTheta } from "./solver.js";
+export { FoldSolver, measureTheta, projectOrbit } from "./solver.js";
+export type { MechanicsFrame } from "./solver.js";
 
-export { buildFoldScene, setupGuidedFold, singleHingeModel } from "./build.js";
-export type { FoldScene } from "./build.js";
+export { buildFoldScene, setupGuidedFold, setupActuatedFold, singleHingeModel } from "./build.js";
+export type { FoldScene, FoldSceneOptions, FoldMode } from "./build.js";
+
+// Structural analysis (Agent 1 — DETC §3.2 / Eq. 6, the "ANSYS" pass).
+export { computeStructuralFrame, facewiseMeanStrain } from "./structural.js";
+export type { StructuralFrame } from "./structural.js";
+
+// Kinematic analysis (Agent 2 — DETC §3.2 / Eq. 5, dihedral γ from nodal coordinates).
+export {
+  gammaEq5,
+  sinGammaEq5,
+  computeDeltaEpsilon,
+  computeKinematicFrame,
+  gammaConsistencyError,
+  apexDefectResidual,
+} from "./kinematics.js";
+export type { KinematicFrame, DeltaEpsilon } from "./kinematics.js";
+
+// Energy/force → actuator class (Agent 4 — DETC §4, "the proper actuation method").
+export { classifyActuation, ACTUATION_BANDS } from "./actuation.js";
+export type { ActuationVerdict, ActuatorClass } from "./actuation.js";
 
 export * as vec3 from "./vec3.js";
 export type { Vec3 } from "./vec3.js";

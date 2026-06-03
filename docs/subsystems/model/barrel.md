@@ -2,7 +2,7 @@
 
 ## File
 
-- [kirigami/model/index.ts](/Users/emredayangac/Documents/AKDE/kirigami/model/index.ts)
+- [kirigami/model/index.ts](../../../kirigami/model/index.ts)
 
 ## Purpose
 

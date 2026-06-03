@@ -2,8 +2,8 @@
 
 ## Files
 
-- [kirigami/view/sim-modal.ts](/Users/emredayangac/Documents/AKDE/kirigami/view/sim-modal.ts)
-- [kirigami/view/sim-canvas.ts](/Users/emredayangac/Documents/AKDE/kirigami/view/sim-canvas.ts)
+- [kirigami/view/sim-modal.ts](../../../kirigami/view/sim-modal.ts)
+- [kirigami/view/sim-canvas.ts](../../../kirigami/view/sim-canvas.ts)
 
 ## `sim-modal.ts`
 

@@ -2,7 +2,51 @@ import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import type { FoldScene } from "../sim/index.js";
 import type { FoldSolver } from "../sim/solver.js";
+import { computeFaceNormals, computeThetas } from "../sim/index.js";
+import type { FoldMode } from "../sim/index.js";
+import { computeStructuralFrame, type StructuralFrame } from "../sim/structural.js";
 import { GpuFoldSolver } from "../sim/gpu/gpu-solver.js";
+
+/** Which structural field paints the mesh (the in-browser DETC Figure-8). "none" = plain shading. */
+export type FieldMode = "none" | "strain" | "energy" | "stress";
+
+/** Emitted once per animation frame so the modal can drive its readout, legend and feedback loop. */
+export interface SimFrameInfo {
+  /** Structural state at the current (eased) fold — pure function of the live node positions. */
+  structural: StructuralFrame;
+  /** The field currently painted (matches `setField`). */
+  field: FieldMode;
+  /** Value range of the active per-vertex field, for the legend (min..max; both 0 when "none"). */
+  range: { min: number; max: number };
+  /** True when the monochrome ("hot crease") ramp is active instead of the colour ramp. */
+  monochrome: boolean;
+}
+
+/**
+ * Viridis-style colour ramp (perceptually ordered, colour-blind-friendlier than jet). `t∈[0,1]`
+ * → [r,g,b] in 0..1. Used to paint the strain/energy/stress field on the fold.
+ */
+const VIRIDIS: [number, number, number][] = [
+  [0.267, 0.005, 0.329],
+  [0.254, 0.265, 0.53],
+  [0.128, 0.567, 0.551],
+  [0.369, 0.789, 0.383],
+  [0.993, 0.906, 0.144],
+];
+function ramp(t: number, monochrome: boolean): [number, number, number] {
+  const u = Math.max(0, Math.min(1, t));
+  if (monochrome) {
+    // light → dark so the hottest regions read as the darkest ink (B/W-print friendly).
+    const g = 1 - 0.9 * u;
+    return [g, g, g];
+  }
+  const seg = u * (VIRIDIS.length - 1);
+  const i = Math.min(VIRIDIS.length - 2, Math.floor(seg));
+  const f = seg - i;
+  const a = VIRIDIS[i];
+  const b = VIRIDIS[i + 1];
+  return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f];
+}
 
 /**
  * Three.js viewport for the forward kirigami fold (the only module that imports `three`; the sim
@@ -38,6 +82,18 @@ export class SimCanvas {
   private cpu: FoldSolver | null = null;
   private geo: THREE.BufferGeometry | null = null;
   private posAttr: THREE.BufferAttribute | null = null;
+  private colorAttr: THREE.BufferAttribute | null = null;
+  private faceMat: THREE.MeshStandardMaterial | null = null;
+  /** Persistent unwrapped per-crease fold angle (recomputed each frame; backend-agnostic). */
+  private theta: Float32Array | null = null;
+  /** Scratch per-node field value + incident-element count, reused each frame. */
+  private vertexScalar: Float32Array | null = null;
+  private vertexCount: Float32Array | null = null;
+  private field: FieldMode = "none";
+  private monochrome = false;
+  /** Fold mode of the loaded scene; actuated mode runs on the CPU solver so F_act can be read. */
+  private mode: FoldMode = "guided";
+  private readonly frameCallbacks: ((info: SimFrameInfo) => void)[] = [];
   /** Eased fold value actually fed to the solver each frame (0 = flat, 1 = fully folded). */
   private foldPercent = 0;
   /** Slider-controlled fold target the eased value chases. */
@@ -74,10 +130,15 @@ export class SimCanvas {
     this.loop = this.loop.bind(this);
   }
 
-  /** Load a fold scene: build render meshes, pick the GPU solver (or CPU fallback), reset fold. */
-  setScene(scene: FoldScene): void {
+  /**
+   * Load a fold scene: build render meshes, pick the solver backend, reset fold. In **actuated**
+   * mode we force the CPU `FoldSolver` (which captures the anchor reaction → finite F_act); guided
+   * mode prefers the fast GPU path.
+   */
+  setScene(scene: FoldScene, mode: FoldMode = "guided"): void {
     this.disposeGeo();
     this.fold = scene;
+    this.mode = mode;
     const { net, model } = scene;
 
     this.posAttr = new THREE.BufferAttribute(model.position, 3);
@@ -85,6 +146,10 @@ export class SimCanvas {
 
     const geo = new THREE.BufferGeometry();
     geo.setAttribute("position", this.posAttr);
+    // Per-vertex colour buffer for the structural field overlay (init white = no tint).
+    this.colorAttr = new THREE.BufferAttribute(new Float32Array(3 * model.numNodes).fill(1), 3);
+    this.colorAttr.setUsage(THREE.DynamicDrawUsage);
+    geo.setAttribute("color", this.colorAttr);
     geo.setIndex(net.faces.flat());
     geo.computeVertexNormals();
     this.geo = geo;
@@ -95,8 +160,16 @@ export class SimCanvas {
       flatShading: true,
       metalness: 0.0,
       roughness: 0.75,
+      vertexColors: this.field !== "none",
     });
+    if (this.field !== "none") faceMat.color.setRGB(1, 1, 1); // let vertex colours show pure
+    this.faceMat = faceMat;
     this.group.add(new THREE.Mesh(geo, faceMat));
+
+    // per-frame mechanics scratch (recomputed from positions each frame, both backends)
+    this.theta = new Float32Array(model.creases.count);
+    this.vertexScalar = new Float32Array(model.numNodes);
+    this.vertexCount = new Float32Array(model.numNodes);
 
     // crease/cut lines coloured by assignment (facets hidden); all share the live position buffer
     const byKind: Record<string, number[]> = { M: [], V: [], B: [], C: [] };
@@ -125,8 +198,9 @@ export class SimCanvas {
       );
     }
 
-    // solver backend: GPU preferred, CPU fallback (the scene already carries a CPU solver)
-    this.gpu = GpuFoldSolver.create(model, this.renderer);
+    // solver backend: actuated mode runs on the CPU solver so the anchor reaction (F_act) is
+    // captured; guided mode prefers the fast GPU path, with the CPU solver as fallback.
+    this.gpu = mode === "actuated" ? null : GpuFoldSolver.create(model, this.renderer);
     this.cpu = this.gpu ? null : scene.solver;
     this.foldPercent = 0; // ease up from flat toward the current slider target
 
@@ -150,6 +224,26 @@ export class SimCanvas {
   /** Current fold target (0..1). */
   getFoldPercent(): number {
     return this.targetFold;
+  }
+
+  /** Choose the structural field painted on the mesh (DETC Figure-8); "none" restores plain shading. */
+  setField(field: FieldMode): void {
+    this.field = field;
+    if (!this.faceMat) return;
+    const on = field !== "none";
+    this.faceMat.vertexColors = on;
+    this.faceMat.color.setHex(on ? 0xffffff : COLOR_FACE);
+    this.faceMat.needsUpdate = true;
+  }
+
+  /** Toggle the monochrome ("hot crease") ramp for B/W-friendly display. */
+  setMonochrome(on: boolean): void {
+    this.monochrome = on;
+  }
+
+  /** Register a per-frame callback receiving the latest structural state, field and legend range. */
+  onFrame(cb: (info: SimFrameInfo) => void): void {
+    this.frameCallbacks.push(cb);
   }
 
   start(): void {
@@ -185,6 +279,88 @@ export class SimCanvas {
     }
     if (this.posAttr) this.posAttr.needsUpdate = true;
     this.geo?.computeVertexNormals();
+    this.refreshMechanics(foldPercent);
+  }
+
+  /**
+   * Post-pass after the solver step (plan §3.1): recompute the structural state from the live node
+   * positions (so it works for the GPU backend too, which only syncs positions back), paint the
+   * selected field on the mesh, and emit a frame to listeners. Pure read of `model.position`.
+   */
+  private refreshMechanics(foldPercent: number): void {
+    if (!this.fold || !this.theta) return;
+    const m = this.fold.model;
+    computeFaceNormals(m);
+    computeThetas(m, this.theta);
+    // In actuated mode the CPU solver captures the anchor reaction each step → finite F_act.
+    const reaction = this.mode === "actuated" && this.cpu ? this.cpu.reaction : undefined;
+    const structural = computeStructuralFrame(m, this.theta, foldPercent, reaction);
+    const range = this.field === "none" ? { min: 0, max: 0 } : this.paintField(structural);
+    if (this.frameCallbacks.length) {
+      const info: SimFrameInfo = { structural, field: this.field, range, monochrome: this.monochrome };
+      for (const cb of this.frameCallbacks) cb(info);
+    }
+  }
+
+  /**
+   * Splat the active field onto per-vertex colours and return its value range (for the legend).
+   * Each per-element scalar is averaged onto its incident nodes: faces→strain, beams→|stress|,
+   * creases→energy (spread over the crease's 4 nodes). All three fields are non-negative, so the
+   * ramp runs 0→max.
+   */
+  private paintField(s: StructuralFrame): { min: number; max: number } {
+    const m = this.fold!.model;
+    const val = this.vertexScalar!;
+    const cnt = this.vertexCount!;
+    val.fill(0);
+    cnt.fill(0);
+
+    const add = (node: number, x: number): void => {
+      val[node] += x;
+      cnt[node] += 1;
+    };
+    if (this.field === "strain") {
+      for (let f = 0; f < m.faces.count; f++) {
+        const v = s.strainPerFace[f];
+        add(m.faces.a[f], v);
+        add(m.faces.b[f], v);
+        add(m.faces.c[f], v);
+      }
+    } else if (this.field === "stress") {
+      for (let i = 0; i < m.beams.count; i++) {
+        const v = Math.abs(s.stressPerBeam[i]);
+        add(m.beams.n0[i], v);
+        add(m.beams.n1[i], v);
+      }
+    } else {
+      // energy → colour the four nodes of each crease (wings + crease edge)
+      for (let i = 0; i < m.creases.count; i++) {
+        const v = s.energyPerCrease[i];
+        add(m.creases.n1[i], v);
+        add(m.creases.n2[i], v);
+        add(m.creases.n3[i], v);
+        add(m.creases.n4[i], v);
+      }
+    }
+
+    let max = 0;
+    for (let n = 0; n < m.numNodes; n++) {
+      const avg = cnt[n] > 0 ? val[n] / cnt[n] : 0;
+      val[n] = avg;
+      if (avg > max) max = avg;
+    }
+
+    const colors = this.colorAttr!;
+    const arr = colors.array as Float32Array;
+    const inv = max > 1e-12 ? 1 / max : 0;
+    for (let n = 0; n < m.numNodes; n++) {
+      const [r, g, b] = ramp(val[n] * inv, this.monochrome);
+      arr[3 * n] = r;
+      arr[3 * n + 1] = g;
+      arr[3 * n + 2] = b;
+    }
+    colors.needsUpdate = true;
+    return { min: 0, max };
   }
 
   private loop(): void {
@@ -200,6 +376,11 @@ export class SimCanvas {
     this.geo?.dispose();
     this.geo = null;
     this.posAttr = null;
+    this.colorAttr = null;
+    this.faceMat = null;
+    this.theta = null;
+    this.vertexScalar = null;
+    this.vertexCount = null;
     this.gpu = null;
     this.cpu = null;
   }

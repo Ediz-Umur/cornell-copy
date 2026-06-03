@@ -79,6 +79,38 @@ export function computeMoleculeEndLeg(s: number, theta: number): number {
 }
 
 /**
+ * Analytic molecule angles δ, ε (rad) — the angles each molecule edge makes with the crease
+ * line, used by DETC2019-97557 Eq. (5) for the dihedral γ (see `sim/kinematics.ts`). These are
+ * the closed-form cross-check for the values `computeDeltaEpsilon` measures from the flat net.
+ *
+ * Derivation (uniform edge molecule, Appendix F of the forward-process plan). At the apex-centered
+ * fan the crease line is radial and each adjacent face leans off it by its half-wedge angle:
+ *  - **Valley** crease (molecule centreline): both incident faces are molecule halves, each leaning
+ *    θ/2 off the bisector ⇒ δ = ε = θ/2.
+ *  - **Mountain** crease (polygon ↔ molecule slant): one incident face is a polygon (apex
+ *    half-angle η/2), the other a molecule half (θ/2) ⇒ {δ, ε} = {η/2, θ/2}.
+ *
+ * θ is the uniform molecule angle (`state.theta`); η is the 3D pyramid apex face angle
+ * (`state.eta`). Degenerate flat pyramid (θ → 0) makes sin δ·sin ε → 0; Eq. (5) returns NaN there
+ * and the kinematic frame falls back to π − θ. These are constants of the pattern (fold-invariant).
+ */
+export interface MoleculeDeltaEpsilon {
+  /** Valley crease (molecule centreline): δ = ε = θ/2. */
+  valley: { delta: number; epsilon: number };
+  /** Mountain crease (polygon ↔ molecule slant): δ = η/2, ε = θ/2. */
+  mountain: { delta: number; epsilon: number };
+}
+
+export function computeMoleculeDeltaEpsilon(state: KirigamiState): MoleculeDeltaEpsilon {
+  const theta = state.theta;
+  const eta = state.eta;
+  return {
+    valley: { delta: theta / 2, epsilon: theta / 2 },
+    mountain: { delta: eta / 2, epsilon: theta / 2 },
+  };
+}
+
+/**
  * Fold-clearance penetration depth d = T·tan(γ/2) (mm) — the thickness-scaled tuck
  * relief at the rim end of the valley crease. Adjacent faces meet at dihedral γ, each
  * deviating from flat by (π−γ)/2, so a relief of depth d clears thickness T when
