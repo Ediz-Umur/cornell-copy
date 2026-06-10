@@ -26,10 +26,18 @@ export interface FoldSceneOptions {
   mode?: FoldMode;
   params?: SolverParams;
   /**
-   * Guided mode only: symmetrise the free apex hub to kill the off-centre apex strain asymmetry.
-   * Defaults to `DRIVE_APEX_HUB`. Set `false` to reproduce the exact pre-fix free-hub output.
+   * Guided mode only: symmetrise the free apex hub by per-step orbit projection. Defaults to
+   * `DRIVE_APEX_HUB`. Only takes effect when `openApexRing` is off (the open-apex-ring drive makes the
+   * projection redundant). Set `false` to reproduce the exact pre-fix free-hub output.
    */
   driveApexHub?: boolean;
+  /**
+   * Guided mode only: drive the whole apex ring (tips ∪ apexHub) to its flat-net XY at height H, so
+   * the apex is held flat at fold 0 (no free-hub collapse) and opens to the 2N-gon hole at fold 1.
+   * Defaults to `OPEN_APEX_RING`. Set `false` to restore the legacy collapsed-tip behaviour (tips →
+   * (0,0,H), hub free + projection).
+   */
+  openApexRing?: boolean;
 }
 
 /**
@@ -54,6 +62,11 @@ export interface FoldSceneOptions {
  * free-hub behaviour. Actuated mode is never projected (its apex asymmetry may be genuine buckling).
  */
 const DRIVE_APEX_HUB = true;
+
+/** Drive the whole apex ring (tips ∪ apexHub) to its flat-net XY at height H in guided mode:
+ *  held flat at fold 0 (fixes the free-apex-hub collapse / 0%-fold buckling), open 2N-gon at
+ *  fold 1. `false` restores the legacy collapsed-tip behaviour exactly. Guided mode only. */
+const OPEN_APEX_RING = true;
 
 /**
  * The three N-fold apex-hub orbits to project (`[innerMid, polyInnerR, polyInnerL]`), or `undefined`
@@ -99,13 +112,15 @@ export function buildFoldScene(state: KirigamiState, opts: FoldSceneOptions = {}
   const net = buildFoldNet(state);
   // G1: drive the kirigami stiffness coupling from the real per-edge cut length (was hardwired 0).
   const model = buildModel(net, params, cutRatioFromCutLength);
+  const openApexRing = opts.openApexRing ?? OPEN_APEX_RING;
   if (mode === "actuated") setupActuatedFold(model, net);
-  else setupGuidedFold(model, net);
+  else setupGuidedFold(model, net, openApexRing);
   const solver = new FoldSolver(model);
   // Apex-symmetry fix (guided only): project the free apex-hub orbits onto the symmetric subspace
-  // during the solve. Reversible via DRIVE_APEX_HUB (or the per-call `driveApexHub` override); unset
-  // ⇒ no projection ⇒ exact pre-fix free-hub output. Never in actuated mode.
-  if (mode === "guided" && (opts.driveApexHub ?? DRIVE_APEX_HUB)) {
+  // during the solve. Made REDUNDANT by the open-apex-ring drive (which pins the ring symmetrically),
+  // so it runs only when the ring is NOT driven. Reversible via DRIVE_APEX_HUB / `driveApexHub`; never
+  // in actuated mode.
+  if (mode === "guided" && !openApexRing && (opts.driveApexHub ?? DRIVE_APEX_HUB)) {
     solver.symmetryOrbits = apexHubOrbits(net);
   }
   return { net, model, solver };
@@ -115,7 +130,7 @@ export function buildFoldScene(state: KirigamiState, opts: FoldSceneOptions = {}
  * Mark the boundary nodes as kinematically driven and store their goal (folded) positions.
  * Coordinates are in the net's normalized units (`meta.scale`), matching `model.position`.
  */
-export function setupGuidedFold(model: BarHingeModel, net: FoldNet): void {
+export function setupGuidedFold(model: BarHingeModel, net: FoldNet, openApexRing = OPEN_APEX_RING): void {
   const drive = (i: number, gx: number, gy: number, gz: number): void => {
     model.driven[i] = 1;
     model.fixed[i] = 1; // forces never move a driven node; its position is set kinematically
@@ -123,8 +138,20 @@ export function setupGuidedFold(model: BarHingeModel, net: FoldNet): void {
     model.goal[3 * i + 1] = gy;
     model.goal[3 * i + 2] = gz;
   };
-  // apex tips converge to the apex point (0, 0, H)
-  for (const t of net.tips) drive(t, 0, 0, net.meta.H);
+  // Apex ring (apex-stability fix, OPEN_APEX_RING): drive the WHOLE ring — tips ∪ apexHub — to its own
+  // flat-net XY lifted to height H. `driveBoundary` interpolates rest→goal by foldPercent, so at fold
+  // 0 the ring sits at flat rest ⇒ the apex is held flat and the free hub cannot collapse (the flat
+  // state is otherwise an unstable saddle that buckles to εmax≈0.85 under any perturbation). This
+  // straight-up drive is the **stable, clean-strain interim** (apex stays open at ~flat-cut size); the
+  // faithful near-closing apex is the subject of the A1 mesh rework + A3 Phase-3 drive coupling (the
+  // cone-map shrink was rejected — it produced ~0.29 fake apex strain by pinning bars at compressed
+  // positions). Legacy (openApexRing=false): tips converge to the apex point (0,0,H), hub left free.
+  if (openApexRing) {
+    for (const i of net.tips) drive(i, net.vertices[i].x, net.vertices[i].y, net.meta.H);
+    for (const i of net.apexHub) drive(i, net.vertices[i].x, net.vertices[i].y, net.meta.H);
+  } else {
+    for (const t of net.tips) drive(t, 0, 0, net.meta.H);
+  }
   // each molecule's outer-corner pair merges into one cone base vertex at radius R
   for (const [a, b] of net.basePairs) {
     const angA = Math.atan2(net.vertices[a].y, net.vertices[a].x);
@@ -149,9 +176,9 @@ export function setupGuidedFold(model: BarHingeModel, net: FoldNet): void {
       net.meta.H * TUCK_HEIGHT,
     );
   }
-  // The apex hub stays FREE here. Apex symmetry is restored separately by per-step orbit projection
-  // in the solver (see buildFoldScene → solver.symmetryOrbits and FoldSolver.projectOrbit), which
-  // keeps the hub near-isometric — a static drive of the hub symmetrises but over-strains.
+  // With openApexRing the apex hub is driven above (held flat at fold 0, opening at fold 1). In the
+  // legacy path it stays FREE here and apex symmetry is restored instead by per-step orbit projection
+  // in the solver (buildFoldScene → solver.symmetryOrbits / FoldSolver.projectOrbit).
 }
 
 /**
